@@ -33,16 +33,19 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         user_created = 0
+        user_drift = []
         for username, role, is_active in USERS:
-            if User.objects.filter(username=username).exists():
-                continue
-            User.objects.create_user(
-                username=username,
-                password=PASSWORD,
-                role=role,
-                is_active=is_active,
-            )
-            user_created += 1
+            user = User.objects.filter(username=username).first()
+            if user is None:
+                User.objects.create_user(
+                    username=username,
+                    password=PASSWORD,
+                    role=role,
+                    is_active=is_active,
+                )
+                user_created += 1
+            elif user.role != role or user.is_active != is_active:
+                user_drift.append(username)
 
         category_created = 0
         category_updated = 0
@@ -75,3 +78,8 @@ class Command(BaseCommand):
             f"Loại: tạo mới {category_created}, đã có {category_updated}. "
             f"Món: tạo mới {item_created}, đã có {item_updated}."
         )
+        if user_drift:
+            self.stdout.write(
+                f"Cảnh báo: {', '.join(user_drift)} khác dữ liệu mẫu, "
+                "giữ nguyên trạng thái hiện tại."
+            )

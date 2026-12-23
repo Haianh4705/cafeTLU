@@ -3,23 +3,26 @@
 Chạy backend từ `server/` và dùng dữ liệu mẫu trong [ROADMAP.md](ROADMAP.md), mục 3.
 Đánh dấu mục đạt sau khi quan sát kết quả thật.
 
+A và B đã kiểm bằng curl ngày 23/12/2026. B5 còn chờ giao diện desktop ở M7 nên
+chưa tích.
+
 ## A. Nền và tài khoản
 
-- [ ] **A1.** `GET /api/health/` trả `{"status":"ok","database":"ok"}`.
-- [ ] **A2.** `python manage.py check` không có lỗi.
-- [ ] **A3.** Đăng nhập `admin`, `manager`, `staff` đều vào được; vai trò đúng.
-- [ ] **A4.** Sai mật khẩu hoặc tài khoản không tồn tại không vào được.
-- [ ] **A5.** Tự đăng ký `nhanvienmoi`; tài khoản chưa đăng nhập được.
-- [ ] **A6.** ADMIN duyệt `nhanvienmoi`; tài khoản đăng nhập được.
-- [ ] **A7.** STAFF gọi `/api/users/` trả 403; không token trả 401.
-- [ ] **A8.** ADMIN khoá STAFF làm token cũ trả 401; không thể khoá ADMIN cuối cùng.
+- [x] **A1.** `GET /api/health/` trả `{"status":"ok","database":"ok"}`.
+- [x] **A2.** `python manage.py check` không có lỗi.
+- [x] **A3.** Đăng nhập `admin`, `manager`, `staff` đều vào được; vai trò đúng.
+- [x] **A4.** Sai mật khẩu hoặc tài khoản không tồn tại không vào được.
+- [x] **A5.** Tự đăng ký `nhanvienmoi`; tài khoản chưa đăng nhập được.
+- [x] **A6.** ADMIN duyệt `nhanvienmoi`; tài khoản đăng nhập được.
+- [x] **A7.** STAFF gọi `/api/users/` trả 403; không token trả 401.
+- [x] **A8.** ADMIN khoá STAFF làm token cũ trả 401; không thể khoá ADMIN cuối cùng.
 
 ## B. Thực đơn
 
-- [ ] **B1.** STAFF chỉ thấy món đang bán; tìm `cà phê` ra đúng món.
-- [ ] **B2.** QUẢN LÝ thêm món, sửa giá, ngừng bán rồi bán lại.
-- [ ] **B3.** Lọc loại và khoảng giá trả đúng; không nhân đôi món.
-- [ ] **B4.** Không xoá được loại còn món; món đã dùng trong đơn cũ không bị xoá cứng.
+- [x] **B1.** STAFF chỉ thấy món đang bán; tìm `cà phê` ra đúng món.
+- [x] **B2.** QUẢN LÝ thêm món, sửa giá, ngừng bán rồi bán lại.
+- [x] **B3.** Lọc loại và khoảng giá trả đúng; không nhân đôi món.
+- [x] **B4.** Không xoá được loại còn món; món đã dùng trong đơn cũ không bị xoá cứng.
 - [ ] **B5.** Giao diện và API không còn chức năng bàn hoặc khuyến mãi.
 
 ## C. Ca làm việc
