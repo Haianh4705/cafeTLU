@@ -14,7 +14,7 @@ commit, kèm bốn quyết định sản phẩm và ba gói sửa A, B, C sau r�
 - Repo Git có commit nền `2e9f535`.
 - `server/` đã cấu hình MySQL, health API và app `cafe`.
 - `desktop/` và `packaging/` chưa có mã nguồn.
-- Test tự động cho M1 đến M5 chạy bằng `manage.py test cafe`, 125 test.
+- Test tự động cho M1 đến M6 chạy bằng `manage.py test cafe`, 146 test.
 - MySQL đã nạp bảng múi giờ (`mysql_tzinfo_to_sql`), `CONVERT_TZ` chạy đúng.
 - Repo đẩy lên GitHub `Haianh4705/cafeTLU` ở nhánh `v2.1-rewrite`.
 
@@ -37,7 +37,7 @@ commit, kèm bốn quyết định sản phẩm và ba gói sửa A, B, C sau r�
 | M3 | Hoàn tất | Mở ca, đóng ca, chốt tiền mặt, chặn hai ca OPEN. |
 | M4 | Hoàn tất | Tạo đơn đã thanh toán, số hoá đơn, chống bấm đôi, phân quyền xem đơn. |
 | M5 | Hoàn tất | Nguyên liệu, điều chỉnh tồn, lịch sử kho, nhật ký thao tác. |
-| M6 | Chưa bắt đầu | |
+| M6 | Hoàn tất | Báo cáo doanh thu, theo ngày, top món, theo loại, xuất Excel. |
 | M7 | Chưa bắt đầu | |
 | M8 | Chưa bắt đầu | |
 
@@ -97,7 +97,19 @@ commit, kèm bốn quyết định sản phẩm và ba gói sửa A, B, C sau r�
   cùng `request_id` không ghi thêm ORDER_CREATE. Không ghi mật khẩu hay token.
 - `GET /api/audit-logs/` cho QUẢN LÝ, ADMIN; chỉ đọc.
 
-Bước tiếp theo là M6. Báo cáo và xuất Excel.
+## Kết quả M6
+
+- `GET /api/reports/summary/`, `revenue-by-day/`, `top-items/`, `by-category/`,
+  `export/` chỉ cho QUẢN LÝ và ADMIN; NHÂN VIÊN và khách nhận 403/401.
+- Lọc `date_from`, `date_to` theo ngày Việt Nam, đổi sang khoảng UTC.
+- Đơn mẫu 2 Cà phê sữa và 1 Croissant bơ cho doanh thu 115.000, 1 đơn.
+- Top món ra Cà phê sữa 2, Croissant bơ 1; theo loại ra Cà phê 80.000 và Bánh
+  ngọt 35.000.
+- Tệp Excel tải về mở được bằng openpyxl và `file` nhận là Microsoft Excel 2007+,
+  bốn trang khớp số liệu API, không có mục giảm giá.
+- `limit` của top món phải từ 1 đến 100, sai trả 400; ngày sai trả 400.
+
+Bước tiếp theo là M7. Desktop lõi.
 
 ## Nhật ký
 
@@ -125,3 +137,5 @@ Bước tiếp theo là M6. Báo cáo và xuất Excel.
   D1 và D3-D7. Thêm `Order.request_id` qua migration 0005.
 - 23/12/2026. Hoàn tất M5. Kho, điều chỉnh tồn, 9 nguyên liệu mẫu, nhật ký thao
   tác và API nhật ký. Tổng 125 test xanh, tích E1-E3, G1, G2.
+- 23/12/2026. Hoàn tất M6. Báo cáo doanh thu, biểu đồ theo ngày, top món, theo
+  loại và xuất Excel. Thêm 21 test, tổng 146 test xanh, tích F1-F4.

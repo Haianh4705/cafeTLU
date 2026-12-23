@@ -211,6 +211,24 @@ Tồn kho dùng `Decimal(12,3)`. Không có công thức món và không tự tr
 `date_from`, `date_to` dùng `YYYY-MM-DD` theo ngày Việt Nam. Báo cáo tính tất cả
 Order trong khoảng ngày. Không có mục giảm giá.
 
+### Báo cáo
+
+`date_from`, `date_to` tuỳ chọn, dạng `YYYY-MM-DD`; thiếu hoặc rỗng là không giới
+hạn một đầu. Sai định dạng hoặc `date_from > date_to` trả 400. Ngày Việt Nam được
+đổi sang khoảng UTC `[start, end)` để lọc `paid_at`, không dùng `CONVERT_TZ`.
+`date_from` và `date_to` trong phản hồi là ngày đã lọc hoặc `null`.
+
+| Endpoint | Phản hồi |
+|---|---|
+| `/reports/summary/` | `date_from`, `date_to`, `order_count`, `item_quantity`, `total_revenue`, `by_payment_method` với đủ hai khoá `CASH`, `BANK_TRANSFER` |
+| `/reports/revenue-by-day/` | Danh sách `date`, `order_count`, `revenue`, tăng dần theo ngày, chỉ ngày có đơn |
+| `/reports/top-items/` | Danh sách `menu_item`, `item_name`, `quantity`, `revenue`, sắp giảm dần theo số lượng rồi doanh thu rồi tên. Tham số `limit` từ 1 đến 100, mặc định 10; sai trả 400 |
+| `/reports/by-category/` | Danh sách `category`, `category_name`, `quantity`, `revenue`, sắp giảm dần theo doanh thu rồi tên |
+| `/reports/export/` | Tệp `.xlsx` kiểu `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`, tên `cafetlu-report-<from>-<to>.xlsx` (`all` khi trống). Bốn trang: `Tổng hợp`, `Doanh thu theo ngày`, `Top món`, `Theo loại`. Doanh thu là ô số định dạng `#,##0.00`. Không có dòng hay cột giảm giá |
+
+Mọi số tiền trong báo cáo JSON là chuỗi hai chữ số thập phân. `top-items` và
+`by-category` dùng tên món và tên loại hiện tại trong `MenuItem`.
+
 `GET /api/audit-logs/` trả nhật ký mới nhất trước, mỗi dòng gồm `id`, `actor`,
 `actor_username`, `action`, `object_type`, `object_id`, `description`,
 `created_at`. Các hành động được ghi: `LOGIN`, `REGISTER`, `USER_APPROVE`,

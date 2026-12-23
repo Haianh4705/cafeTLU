@@ -12,6 +12,7 @@ from .views import (
     OrderViewSet,
     RefreshView,
     RegisterView,
+    ReportViewSet,
     ShiftViewSet,
     UserViewSet,
 )
@@ -24,6 +25,7 @@ router.register(r"shifts", ShiftViewSet, basename="shifts")
 router.register(r"orders", OrderViewSet, basename="orders")
 router.register(r"ingredients", IngredientViewSet, basename="ingredients")
 router.register(r"audit-logs", AuditLogViewSet, basename="audit-logs")
+router.register(r"reports", ReportViewSet, basename="reports")
 
 urlpatterns = [
     path("health/", HealthView.as_view(), name="health"),

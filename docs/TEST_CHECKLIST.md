@@ -3,9 +3,9 @@
 Chạy backend từ `server/` và dùng dữ liệu mẫu trong [ROADMAP.md](ROADMAP.md), mục 3.
 Đánh dấu mục đạt sau khi quan sát kết quả thật.
 
-A, B, C, D1, D3 đến D7, E1 đến E3, G1 và G2 đã kiểm bằng curl đến 23/12/2026.
-B5, D2, E4, F5 còn chờ giao diện desktop ở M7 nên chưa tích dù phần API của E4 và
-F5 đã đạt.
+A, B, C, D1, D3 đến D7, E1 đến E3, F1 đến F4, G1 và G2 đã kiểm bằng curl đến
+23/12/2026. B5, D2, E4, F5 còn chờ giao diện desktop ở M7 nên chưa tích dù phần
+API của E4 và F5 đã đạt.
 
 ## A. Nền và tài khoản
 
@@ -51,10 +51,10 @@ F5 đã đạt.
 
 ## F. Báo cáo và Excel
 
-- [ ] **F1.** Sau giao dịch mẫu: doanh thu 115.000đ, 1 đơn.
-- [ ] **F2.** Doanh thu theo ngày và theo loại khớp đơn thật.
-- [ ] **F3.** Top món hiện Cà phê sữa 2, Croissant bơ 1.
-- [ ] **F4.** Xuất Excel mở được và số liệu khớp API.
+- [x] **F1.** Sau giao dịch mẫu: doanh thu 115.000đ, 1 đơn.
+- [x] **F2.** Doanh thu theo ngày và theo loại khớp đơn thật.
+- [x] **F3.** Top món hiện Cà phê sữa 2, Croissant bơ 1.
+- [x] **F4.** Xuất Excel mở được và số liệu khớp API.
 - [ ] **F5.** STAFF gọi báo cáo trả 403 và không thấy tab Báo cáo.
 
 ## G. Nhật ký, giao diện và bộ cài

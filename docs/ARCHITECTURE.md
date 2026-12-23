@@ -28,6 +28,11 @@ backups/      dữ liệu làm việc, không đóng gói
   Không bao giờ ghi mật khẩu, token hay hash vào mô tả.
 - `seed_data` tạo 9 nguyên liệu mẫu khi bảng nguyên liệu trống, không ghi đè tồn
   hay ngưỡng đã sửa.
+- Báo cáo lọc theo khoảng UTC của ngày Việt Nam. Gom theo ngày và theo món bằng
+  Python trên queryset đã prefetch, không dựa vào bảng múi giờ MySQL.
+- Excel dựng bằng openpyxl từ cùng hàm gom số liệu với API, nên hai nơi không thể
+  lệch nhau. Tên món và loại trong báo cáo là tên hiện tại, còn giá và tên trên
+  hoá đơn vẫn là snapshot ở `OrderItem`.
 - Không có bàn, khuyến mãi, huỷ đơn, hoàn tiền, đơn nháp hoặc công thức món.
 - `Order.request_id` là khoá idempotency tuỳ chọn cho một lần thanh toán. Gửi lại
   cùng mã nhận đúng đơn cũ, không tạo đơn thứ hai.

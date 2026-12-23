@@ -1,10 +1,12 @@
 from decimal import Decimal, InvalidOperation
+from io import BytesIO
 
 from django.contrib.auth.password_validation import validate_password
 from django.core.cache import cache
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import IntegrityError, connections, transaction
 from django.db.models import ProtectedError, Sum
+from django.http import HttpResponse
 from django.utils import timezone
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
@@ -43,6 +45,15 @@ from .models import (
     Shift,
     StockMovement,
     User,
+)
+from .reports import (
+    build_workbook,
+    by_category_data,
+    daily_data,
+    get_date_range,
+    get_orders,
+    summary_data,
+    top_items_data,
 )
 
 
@@ -599,3 +610,64 @@ class AuditLogViewSet(viewsets.ReadOnlyModelViewSet):
     permission_classes = [IsManagerOrAdmin]
     queryset = AuditLog.objects.select_related("actor").order_by("-created_at", "-id")
     serializer_class = AuditLogSerializer
+
+
+class ReportViewSet(viewsets.ViewSet):
+    permission_classes = [IsManagerOrAdmin]
+
+    @action(detail=False, methods=["get"], url_path="summary")
+    def summary(self, request):
+        start_date, end_date, start_utc, end_utc = get_date_range(request.query_params)
+        orders = get_orders(start_utc, end_utc)
+        return Response(summary_data(start_date, end_date, orders))
+
+    @action(detail=False, methods=["get"], url_path="revenue-by-day")
+    def revenue_by_day(self, request):
+        start_date, end_date, start_utc, end_utc = get_date_range(request.query_params)
+        orders = get_orders(start_utc, end_utc)
+        return Response(daily_data(orders))
+
+    @action(detail=False, methods=["get"], url_path="top-items")
+    def top_items(self, request):
+        start_date, end_date, start_utc, end_utc = get_date_range(request.query_params)
+        raw_limit = request.query_params.get("limit")
+        if raw_limit is None:
+            limit = 10
+        else:
+            try:
+                limit = int(raw_limit)
+            except (TypeError, ValueError):
+                limit = 0
+            if limit < 1 or limit > 100:
+                return Response(
+                    {"limit": "limit phải là số nguyên từ 1 đến 100."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+        orders = get_orders(start_utc, end_utc)
+        return Response(top_items_data(orders)[:limit])
+
+    @action(detail=False, methods=["get"], url_path="by-category")
+    def by_category(self, request):
+        start_date, end_date, start_utc, end_utc = get_date_range(request.query_params)
+        orders = get_orders(start_utc, end_utc)
+        return Response(by_category_data(orders))
+
+    @action(detail=False, methods=["get"], url_path="export")
+    def export(self, request):
+        start_date, end_date, start_utc, end_utc = get_date_range(request.query_params)
+        orders = get_orders(start_utc, end_utc)
+        workbook = build_workbook(start_date, end_date, orders)
+        buffer = BytesIO()
+        workbook.save(buffer)
+        date_from = start_date.isoformat() if start_date is not None else "all"
+        date_to = end_date.isoformat() if end_date is not None else "all"
+        response = HttpResponse(
+            content=buffer.getvalue(),
+            content_type=(
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            ),
+        )
+        response["Content-Disposition"] = (
+            f'attachment; filename="cafetlu-report-{date_from}-{date_to}.xlsx"'
+        )
+        return response
