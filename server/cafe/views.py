@@ -1,7 +1,9 @@
 from decimal import Decimal, InvalidOperation
 
-from django.db import connections
-from django.db.models import ProtectedError
+from django.db import connections, transaction
+from django.db.models import ProtectedError, Sum
+from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -13,11 +15,14 @@ from .permissions import IsAdmin, IsManagerOrAdmin
 from .serializers import (
     AdminUserSerializer,
     CategorySerializer,
+    CloseShiftSerializer,
     MenuItemSerializer,
+    OpenShiftSerializer,
     RegisterSerializer,
+    ShiftSerializer,
     UserSerializer,
 )
-from .models import Category, MenuItem, User
+from .models import Category, MenuItem, Order, Shift, User
 
 
 class HealthView(APIView):
@@ -180,3 +185,94 @@ class MenuItemViewSet(viewsets.ModelViewSet):
         item.is_active = False
         item.save(update_fields=["is_active"])
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class ShiftViewSet(viewsets.ReadOnlyModelViewSet):
+    serializer_class = ShiftSerializer
+    queryset = Shift.objects.select_related("user")
+    http_method_names = ["get", "post", "head", "options"]
+
+    def get_permissions(self):
+        if self.action in {"list", "retrieve"}:
+            return [IsManagerOrAdmin()]
+        return [IsAuthenticated()]
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        params = self.request.query_params
+        shift_status = params.get("status")
+        if shift_status in {Shift.Status.OPEN, Shift.Status.CLOSED}:
+            queryset = queryset.filter(status=shift_status)
+        user_id = params.get("user")
+        if user_id:
+            try:
+                queryset = queryset.filter(user_id=int(user_id))
+            except ValueError:
+                pass
+        return queryset
+
+    @action(detail=False, methods=["get"], url_path="current")
+    def current(self, request):
+        shift = Shift.objects.filter(
+            user=request.user,
+            status=Shift.Status.OPEN,
+        ).first()
+        if shift is None:
+            return Response({"shift": None})
+        return Response({"shift": ShiftSerializer(shift).data})
+
+    @action(detail=False, methods=["post"], url_path="open")
+    def open(self, request):
+        serializer = OpenShiftSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        with transaction.atomic():
+            user = User.objects.select_for_update().get(pk=request.user.pk)
+            if Shift.objects.filter(
+                user=user,
+                status=Shift.Status.OPEN,
+            ).exists():
+                return Response(
+                    {"detail": "Bạn đang có ca mở. Hãy đóng ca trước."},
+                    status=status.HTTP_409_CONFLICT,
+                )
+            shift = Shift.objects.create(
+                user=user,
+                opening_cash=serializer.validated_data["opening_cash"],
+            )
+        return Response(
+            ShiftSerializer(shift).data,
+            status=status.HTTP_201_CREATED,
+        )
+
+    @action(detail=True, methods=["post"], url_path="close")
+    def close(self, request, pk=None):
+        with transaction.atomic():
+            shift = get_object_or_404(
+                Shift.objects.select_for_update().select_related("user"),
+                pk=pk,
+            )
+            if shift.user_id != request.user.pk and request.user.role != User.Role.ADMIN:
+                return Response(
+                    {"detail": "Bạn không phải chủ ca."},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
+            if shift.status != Shift.Status.OPEN:
+                return Response(
+                    {"detail": "Ca này đã đóng."},
+                    status=status.HTTP_409_CONFLICT,
+                )
+            serializer = CloseShiftSerializer(data=request.data)
+            serializer.is_valid(raise_exception=True)
+            cash_total = shift.orders.filter(
+                payment_method=Order.PaymentMethod.CASH,
+            ).aggregate(total=Sum("total_amount"))["total"]
+            expected_cash = shift.opening_cash + (cash_total or Decimal("0"))
+            closing_cash = serializer.validated_data["closing_cash"]
+            shift.status = Shift.Status.CLOSED
+            shift.closed_at = timezone.now()
+            shift.closing_cash = closing_cash
+            shift.expected_cash = expected_cash
+            shift.cash_difference = closing_cash - expected_cash
+            shift.note = serializer.validated_data.get("note", "")
+            shift.save()
+        return Response(ShiftSerializer(shift).data)

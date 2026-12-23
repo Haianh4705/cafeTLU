@@ -3,7 +3,7 @@
 Chạy backend từ `server/` và dùng dữ liệu mẫu trong [ROADMAP.md](ROADMAP.md), mục 3.
 Đánh dấu mục đạt sau khi quan sát kết quả thật.
 
-A và B đã kiểm bằng curl ngày 23/12/2026. B5 còn chờ giao diện desktop ở M7 nên
+A, B và C đã kiểm bằng curl ngày 23/12/2026. B5 còn chờ giao diện desktop ở M7 nên
 chưa tích.
 
 ## A. Nền và tài khoản
@@ -27,9 +27,9 @@ chưa tích.
 
 ## C. Ca làm việc
 
-- [ ] **C1.** Mở ca 100.000đ thành công; mở ca lần hai trả 409.
-- [ ] **C2.** Đóng ca chưa có đơn: tiền mặt dự kiến bằng tiền đầu ca, chênh lệch đúng.
-- [ ] **C3.** Không chủ ca và không phải ADMIN không đóng được ca.
+- [x] **C1.** Mở ca 100.000đ thành công; mở ca lần hai trả 409.
+- [x] **C2.** Đóng ca chưa có đơn: tiền mặt dự kiến bằng tiền đầu ca, chênh lệch đúng.
+- [x] **C3.** Không chủ ca và không phải ADMIN không đóng được ca.
 
 ## D. Đơn tại quầy
 

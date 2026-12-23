@@ -3,7 +3,7 @@ from rest_framework import serializers
 from rest_framework.authtoken.models import Token
 from rest_framework.validators import UniqueValidator
 
-from .models import Category, MenuItem, User
+from .models import Category, MenuItem, Shift, User
 
 
 class UserSerializer(serializers.ModelSerializer):
@@ -140,3 +140,44 @@ class MenuItemSerializer(serializers.ModelSerializer):
         if value <= 0:
             raise serializers.ValidationError("Giá phải lớn hơn 0.")
         return value
+
+
+class ShiftSerializer(serializers.ModelSerializer):
+    username = serializers.ReadOnlyField(source="user.username")
+
+    class Meta:
+        model = Shift
+        fields = [
+            "id",
+            "user",
+            "username",
+            "status",
+            "opened_at",
+            "closed_at",
+            "opening_cash",
+            "closing_cash",
+            "expected_cash",
+            "cash_difference",
+            "note",
+        ]
+        read_only_fields = fields
+
+
+class OpenShiftSerializer(serializers.Serializer):
+    opening_cash = serializers.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        min_value=0,
+        required=False,
+        default=0,
+    )
+
+
+class CloseShiftSerializer(serializers.Serializer):
+    closing_cash = serializers.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        min_value=0,
+        required=True,
+    )
+    note = serializers.CharField(required=False, allow_blank=True)

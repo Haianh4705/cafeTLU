@@ -1,7 +1,7 @@
 # Tiến độ và trạng thái dự án
 
-Cập nhật: 23/12/2026. Kiến trúc 2.1 đã được áp dụng. M0, M1 và M2 đã triển khai
-và commit. M1 ở `370d1c8`.
+Cập nhật: 23/12/2026. Kiến trúc 2.1 đã được áp dụng. M0 đến M3 đã triển khai và
+commit.
 
 ## Môi trường hiện tại
 
@@ -14,7 +14,7 @@ và commit. M1 ở `370d1c8`.
 - Repo Git có commit nền `2e9f535`.
 - `server/` đã cấu hình MySQL, health API và app `cafe`.
 - `desktop/` và `packaging/` chưa có mã nguồn.
-- Test tự động cho M1 và M2 chạy bằng `manage.py test cafe`, 33 test.
+- Test tự động cho M1 đến M3 chạy bằng `manage.py test cafe`, 47 test.
 - Repo đẩy lên GitHub `Haianh4705/cafeTLU` ở nhánh `v2.1-rewrite`.
 
 ## Thay đổi 2.1 đã áp dụng
@@ -33,7 +33,7 @@ và commit. M1 ở `370d1c8`.
 | M0 | Hoàn tất | Health API trả `database: ok`; `manage.py check` sạch. |
 | M1 | Hoàn tất | User, token, tự đăng ký, duyệt và quyền đã chạy. |
 | M2 | Hoàn tất | Loại món và món, tìm kiếm, lọc, ngừng bán; có `seed_data`. |
-| M3 | Chưa bắt đầu | |
+| M3 | Hoàn tất | Mở ca, đóng ca, chốt tiền mặt, chặn hai ca OPEN. |
 | M4 | Chưa bắt đầu | |
 | M5 | Chưa bắt đầu | |
 | M6 | Chưa bắt đầu | |
@@ -63,7 +63,17 @@ và commit. M1 ở `370d1c8`.
 - `python manage.py seed_data` tạo 4 loại và 8 món, chạy lại không nhân đôi.
 - Không còn route khuyến mãi hay bàn; `/api/promotions/` và `/api/tables/` trả 404.
 
-Bước tiếp theo là M3. Ca làm việc và chốt tiền mặt.
+## Kết quả M3
+
+- `POST /api/shifts/open/` mở ca, mặc định tiền đầu ca 0 nếu bỏ trống.
+- Mở ca lần hai trả 409, nhờ khoá dòng người dùng trong transaction.
+- `GET /api/shifts/current/` trả `{"shift": ...}` hoặc `{"shift": null}`.
+- Đóng ca tính tiền mặt dự kiến bằng tiền đầu ca cộng đơn CASH, bỏ qua chuyển khoản.
+- Người không phải chủ ca và không phải ADMIN đóng ca trả 403.
+- Đóng ca đã đóng trả 409; tiền đóng âm trả 400 và ca vẫn OPEN.
+- `GET /api/shifts/` chỉ cho QUẢN LÝ và ADMIN, lọc được theo `status` và `user`.
+
+Bước tiếp theo là M4. Đơn tại quầy và thanh toán.
 
 ## Nhật ký
 
@@ -73,3 +83,4 @@ Bước tiếp theo là M3. Ca làm việc và chốt tiền mặt.
   `seed_data` idempotent.
 - 23/12/2026. Thêm 33 test tự động cho M1 và M2, tích checklist A1-A8 và B1-B4.
   Đẩy mã nguồn lên GitHub.
+- 23/12/2026. Hoàn tất M3. Ca làm việc, chốt tiền mặt và 14 test mới, tích C1-C3.

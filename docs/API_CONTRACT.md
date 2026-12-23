@@ -89,13 +89,18 @@ Giá dùng `Decimal(10,2)`. Không có trường ảnh trong bản này.
 
 | Method | Path | Quyền | Mục đích |
 |---|---|---|---|
-| GET | `/shifts/current/` | Đã đăng nhập | Ca OPEN của mình hoặc `null`. |
+| GET | `/shifts/current/` | Đã đăng nhập | Ca OPEN của mình, bọc trong `shift`. |
 | POST | `/shifts/open/` | Đã đăng nhập | Mở ca bằng `opening_cash`. |
 | POST | `/shifts/{id}/close/` | Chủ ca, ADMIN | Đóng ca bằng `closing_cash`. |
 | GET | `/shifts/` | QUẢN LÝ, ADMIN | Danh sách ca để đối soát. |
 
 Mỗi người chỉ có tối đa một ca OPEN. Mở ca lần hai trả 409. Đóng ca lưu tiền mặt dự
 kiến và chênh lệch.
+
+`GET /api/shifts/current/` trả 200 kèm `{"shift": {...}}` khi đang mở và
+`{"shift": null}` khi không có ca. Tiền mặt dự kiến bằng tiền đầu ca cộng tổng các
+đơn CASH của ca đó; đơn chuyển khoản không tính. Đóng ca đã đóng trả 409, người
+không phải chủ ca và không phải ADMIN trả 403.
 
 ## 6. Bán hàng
 
