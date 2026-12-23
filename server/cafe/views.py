@@ -1,11 +1,15 @@
 from decimal import Decimal, InvalidOperation
 
-from django.db import connections, transaction
+from django.contrib.auth.password_validation import validate_password
+from django.core.cache import cache
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db import IntegrityError, connections, transaction
 from django.db.models import ProtectedError, Sum
-from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import ValidationError as DRFValidationError
+from rest_framework.generics import get_object_or_404
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -41,15 +45,38 @@ class HealthView(APIView):
         return Response({"status": "ok", "database": "ok"})
 
 
+LOGIN_MAX_FAILURES = 5
+LOGIN_LOCK_SECONDS = 300
+
+
+def record_login_failure(key):
+    if not cache.add(key, 1, LOGIN_LOCK_SECONDS):
+        try:
+            cache.incr(key)
+        except ValueError:
+            cache.set(key, 1, LOGIN_LOCK_SECONDS)
+
+
 class LoginView(APIView):
     permission_classes = [AllowAny]
     authentication_classes = []
 
     def post(self, request):
-        username = (request.data.get("username") or "").strip()
-        password = request.data.get("password") or ""
+        data = request.data if isinstance(request.data, dict) else {}
+        raw_username = data.get("username")
+        raw_password = data.get("password")
+        username = raw_username.strip() if isinstance(raw_username, str) else ""
+        password = raw_password if isinstance(raw_password, str) else ""
+        failure_key = f"login_failed:{username}"
+        if username and cache.get(failure_key, 0) >= LOGIN_MAX_FAILURES:
+            return Response(
+                {"detail": "Đăng nhập sai quá nhiều lần. Thử lại sau ít phút."},
+                status=status.HTTP_429_TOO_MANY_REQUESTS,
+            )
         user = User.objects.filter(username=username).first()
         if user is None or not user.check_password(password):
+            if username:
+                record_login_failure(failure_key)
             return Response(
                 {"detail": "Sai tên đăng nhập hoặc mật khẩu."},
                 status=status.HTTP_401_UNAUTHORIZED,
@@ -59,6 +86,7 @@ class LoginView(APIView):
                 {"detail": "Tài khoản chưa được duyệt hoặc đã bị khoá."},
                 status=status.HTTP_403_FORBIDDEN,
             )
+        cache.delete(failure_key)
         token, _ = Token.objects.get_or_create(user=user)
         return Response({"token": token.key, "user": UserSerializer(user).data})
 
@@ -74,8 +102,10 @@ class RefreshView(APIView):
     permission_classes = [IsAuthenticated]
 
     def post(self, request):
-        Token.objects.filter(user=request.user).delete()
-        token = Token.objects.create(user=request.user)
+        with transaction.atomic():
+            User.objects.select_for_update().get(pk=request.user.pk)
+            Token.objects.filter(user=request.user).delete()
+            token = Token.objects.create(user=request.user)
         return Response({"token": token.key})
 
 
@@ -109,10 +139,15 @@ class UserViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=["post"], url_path="reset-password")
     def reset_password(self, request, pk=None):
         user = self.get_object()
-        password = request.data.get("password") or ""
-        if len(password) < 8:
+        data = request.data if isinstance(request.data, dict) else {}
+        password = data.get("password")
+        if not isinstance(password, str):
+            password = ""
+        try:
+            validate_password(password, user=user)
+        except DjangoValidationError as exc:
             return Response(
-                {"password": "Mật khẩu phải có ít nhất 8 ký tự."},
+                {"password": list(exc.messages)},
                 status=status.HTTP_400_BAD_REQUEST,
             )
         user.set_password(password)
@@ -164,30 +199,47 @@ class MenuItemViewSet(viewsets.ModelViewSet):
         queryset = MenuItem.objects.select_related("category")
         if self.request.user.role == User.Role.STAFF:
             queryset = queryset.filter(is_active=True)
-        params = self.request.query_params
-        q = (params.get("q") or "").strip()
-        if q:
-            queryset = queryset.filter(name__icontains=q)
-        category = params.get("category")
-        if category:
-            try:
-                queryset = queryset.filter(category_id=int(category))
-            except ValueError:
-                pass
-        price_min = parse_decimal(params.get("price_min"))
-        if price_min is not None:
-            queryset = queryset.filter(price__gte=price_min)
-        price_max = parse_decimal(params.get("price_max"))
-        if price_max is not None:
-            queryset = queryset.filter(price__lte=price_max)
-        is_active = params.get("is_active")
-        if is_active in {"true", "1"}:
-            queryset = queryset.filter(is_active=True)
-        elif is_active in {"false", "0"}:
-            queryset = queryset.filter(is_active=False)
-        ordering = params.get("ordering") or "name"
-        if ordering not in {"name", "-name", "price", "-price"}:
-            ordering = "name"
+        ordering = "name"
+        if self.action == "list":
+            params = self.request.query_params
+            q = (params.get("q") or "").strip()
+            if q:
+                queryset = queryset.filter(name__icontains=q)
+            category = params.get("category")
+            if category:
+                try:
+                    category_id = int(category)
+                except ValueError:
+                    raise DRFValidationError({"category": "category phải là số nguyên."})
+                queryset = queryset.filter(category_id=category_id)
+            for bound, lookup in (
+                ("price_min", "price__gte"),
+                ("price_max", "price__lte"),
+            ):
+                raw = params.get(bound)
+                if raw:
+                    value = parse_decimal(raw)
+                    if value is None:
+                        raise DRFValidationError(
+                            {bound: f"{bound} phải là một số hữu hạn."}
+                        )
+                    queryset = queryset.filter(**{lookup: value})
+            is_active = params.get("is_active")
+            if is_active:
+                flag = is_active.strip().lower()
+                if flag in {"true", "1"}:
+                    queryset = queryset.filter(is_active=True)
+                elif flag in {"false", "0"}:
+                    queryset = queryset.filter(is_active=False)
+                else:
+                    raise DRFValidationError(
+                        {"is_active": "is_active phải là true hoặc false."}
+                    )
+            ordering = params.get("ordering") or "name"
+            if ordering not in {"name", "-name", "price", "-price"}:
+                raise DRFValidationError(
+                    {"ordering": "ordering chỉ nhận name, -name, price, -price."}
+                )
         return queryset.order_by(ordering, "id")
 
     def destroy(self, request, *args, **kwargs):
@@ -245,10 +297,16 @@ class ShiftViewSet(viewsets.ReadOnlyModelViewSet):
                     {"detail": "Bạn đang có ca mở. Hãy đóng ca trước."},
                     status=status.HTTP_409_CONFLICT,
                 )
-            shift = Shift.objects.create(
-                user=user,
-                opening_cash=serializer.validated_data["opening_cash"],
-            )
+            try:
+                shift = Shift.objects.create(
+                    user=user,
+                    opening_cash=serializer.validated_data["opening_cash"],
+                )
+            except IntegrityError:
+                return Response(
+                    {"detail": "Bạn đang có ca mở. Hãy đóng ca trước."},
+                    status=status.HTTP_409_CONFLICT,
+                )
         return Response(
             ShiftSerializer(shift).data,
             status=status.HTTP_201_CREATED,

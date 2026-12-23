@@ -25,3 +25,19 @@ class SeedDataTests(TestCase):
         self.assertEqual(Category.objects.count(), 4)
         self.assertEqual(MenuItem.objects.count(), 8)
         self.assertEqual(dict(MenuItem.objects.values_list("name", "price")), prices)
+
+    def test_renaming_demo_item_does_not_duplicate_on_rerun(self):
+        self.seed()
+        MenuItem.objects.filter(name="Trà đào").update(name="Trà đào đặc biệt")
+        self.seed()
+        self.assertEqual(MenuItem.objects.count(), 8)
+        self.assertFalse(MenuItem.objects.filter(name="Trà đào").exists())
+
+    def test_price_edit_survives_rerun(self):
+        self.seed()
+        MenuItem.objects.filter(name="Trà đào").update(price="5000.00")
+        self.seed()
+        self.assertEqual(
+            str(MenuItem.objects.get(name="Trà đào").price),
+            "5000.00",
+        )

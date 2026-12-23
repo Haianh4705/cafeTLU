@@ -17,6 +17,7 @@ khuyến mãi, mã giảm giá và giảm giá trực tiếp.
 | 403 | Không đủ quyền, tài khoản chưa duyệt hoặc bị khoá. |
 | 404 | Không tìm thấy. |
 | 409 | Xung đột trạng thái. |
+| 429 | Đăng nhập sai quá nhiều lần. |
 | 500 | Lỗi máy chủ. |
 
 ## 2. Hệ thống và xác thực
@@ -37,6 +38,11 @@ Body đăng nhập:
 
 Tài khoản tự đăng ký có `role=STAFF` và `is_active=false`. Đăng nhập khi chưa duyệt
 trả 403. Không có endpoint logout riêng. Desktop xoá token trong RAM khi đăng xuất.
+
+Sai mật khẩu hoặc tên đăng nhập không tồn tại trả 401. Sai 5 lần cho cùng một tên
+đăng nhập trong 5 phút thì lần kế tiếp trả 429; đăng nhập đúng xoá bộ đếm. Mỗi tài
+khoản một token, hai lần đăng nhập nhận cùng key, nên desktop không gọi
+`/auth/refresh/`; gặp 401 thì quay về đăng nhập.
 
 ## 3. Tài khoản
 
@@ -80,8 +86,12 @@ Tham số `/items/`: `q`, `category`, `price_min`, `price_max`, `is_active`,
 
 `DELETE /api/items/{id}/` là ngừng bán, chỉ đặt `is_active=false` và luôn trả 204
 vì món có thể đã nằm trong đơn cũ. `DELETE /api/categories/{id}/` trả 400 khi loại
-còn món. STAFF xem món đã ngừng bán nhận 404. Tham số giá sai kiểu hoặc không hữu
-hạn bị bỏ qua.
+còn món. STAFF xem món đã ngừng bán nhận 404.
+
+Tham số sai bị từ chối bằng 400 kèm tên tham số, không bị lặng lẽ bỏ qua.
+`category` phải là số nguyên. `price_min`, `price_max` phải là số hữu hạn.
+`is_active` nhận `true`, `false`, `1`, `0` không phân biệt hoa thường. `ordering`
+chỉ nhận `name`, `-name`, `price`, `-price`; thiếu thì sắp theo `name` rồi `id`.
 
 ```json
 {
@@ -110,7 +120,10 @@ kiến và chênh lệch.
 `GET /api/shifts/current/` trả 200 kèm `{"shift": {...}}` khi đang mở và
 `{"shift": null}` khi không có ca. Tiền mặt dự kiến bằng tiền đầu ca cộng tổng các
 đơn CASH của ca đó; đơn chuyển khoản không tính. Đóng ca đã đóng trả 409, người
-không phải chủ ca và không phải ADMIN trả 403.
+không phải chủ ca và không phải ADMIN trả 403, id không tồn tại hoặc không phải số
+trả 404. `expected_cash` và `cash_difference` dùng `Decimal(14,2)` vì là tổng của
+nhiều đơn; tiền đầu ca, tiền đóng ca và tổng đơn vẫn `Decimal(10,2)`. Mỗi người
+tối đa một ca OPEN được ràng buộc ngay ở MySQL, không chỉ ở mã.
 
 ## 6. Bán hàng
 

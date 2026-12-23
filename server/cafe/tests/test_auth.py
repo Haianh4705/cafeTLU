@@ -1,3 +1,4 @@
+from django.core.cache import cache
 from django.test import TestCase
 from rest_framework.test import APIClient
 
@@ -268,3 +269,115 @@ class RefreshTests(TestCase):
 
         self.client.credentials(HTTP_AUTHORIZATION=f"Token {new_token}")
         self.assertEqual(self.client.get("/api/auth/me/").status_code, 200)
+
+
+class LoginInputTests(TestCase):
+    def test_non_string_username_is_rejected(self):
+        response = APIClient().post(
+            "/api/auth/login/",
+            {"username": 123, "password": "x"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 401)
+
+    def test_non_object_body_is_rejected(self):
+        response = APIClient().post("/api/auth/login/", ["nhanvien"], format="json")
+        self.assertEqual(response.status_code, 401)
+
+
+class PasswordPolicyTests(TestCase):
+    def setUp(self):
+        User.objects.create_user(
+            username="admin",
+            password="MatKhau123",
+            role=User.Role.ADMIN,
+        )
+        self.staff = User.objects.create_user(
+            username="nhanvien",
+            password="MatKhau123",
+        )
+        self.client = APIClient()
+        token = self.client.post(
+            "/api/auth/login/",
+            {"username": "admin", "password": "MatKhau123"},
+            format="json",
+        ).data["token"]
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {token}")
+
+    def test_register_rejects_password_equal_to_username(self):
+        response = APIClient().post(
+            "/api/auth/register/",
+            {"username": "trungten", "password": "trungten"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 400)
+
+    def test_admin_create_rejects_weak_password(self):
+        response = self.client.post(
+            "/api/users/",
+            {"username": "nhanvienmoi", "password": "12345678", "role": "STAFF"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 400)
+
+    def test_reset_password_rejects_weak_password(self):
+        response = self.client.post(
+            f"/api/users/{self.staff.id}/reset-password/",
+            {"password": "12345678"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 400)
+        self.staff.refresh_from_db()
+        self.assertTrue(self.staff.check_password("MatKhau123"))
+
+
+class LoginLockoutTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        User.objects.create_user(username="kholai", password="MatKhau123")
+
+    def tearDown(self):
+        cache.clear()
+
+    def test_sixth_attempt_is_locked(self):
+        client = APIClient()
+        for _ in range(5):
+            response = client.post(
+                "/api/auth/login/",
+                {"username": "kholai", "password": "sai"},
+                format="json",
+            )
+            self.assertEqual(response.status_code, 401)
+        locked = client.post(
+            "/api/auth/login/",
+            {"username": "kholai", "password": "MatKhau123"},
+            format="json",
+        )
+        self.assertEqual(locked.status_code, 429)
+
+    def test_correct_login_resets_failures(self):
+        client = APIClient()
+        for _ in range(4):
+            client.post(
+                "/api/auth/login/",
+                {"username": "kholai", "password": "sai"},
+                format="json",
+            )
+        ok = client.post(
+            "/api/auth/login/",
+            {"username": "kholai", "password": "MatKhau123"},
+            format="json",
+        )
+        self.assertEqual(ok.status_code, 200)
+        for _ in range(4):
+            client.post(
+                "/api/auth/login/",
+                {"username": "kholai", "password": "sai"},
+                format="json",
+            )
+        again = client.post(
+            "/api/auth/login/",
+            {"username": "kholai", "password": "MatKhau123"},
+            format="json",
+        )
+        self.assertEqual(again.status_code, 200)

@@ -1,4 +1,5 @@
 from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 from rest_framework.authtoken.models import Token
 from rest_framework.validators import UniqueValidator
@@ -27,9 +28,13 @@ class RegisterSerializer(serializers.ModelSerializer):
         model = User
         fields = ["username", "password", "full_name", "email", "phone"]
 
-    def validate_password(self, value):
-        validate_password(value)
-        return value
+    def validate(self, attrs):
+        candidate = User(username=attrs.get("username", ""))
+        try:
+            validate_password(attrs.get("password", ""), user=candidate)
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError({"password": list(exc.messages)})
+        return attrs
 
     def create(self, validated_data):
         return User.objects.create_user(
@@ -54,6 +59,17 @@ class AdminUserSerializer(serializers.ModelSerializer):
             "role",
             "is_active",
         ]
+
+    def validate_password(self, value):
+        username = ""
+        if isinstance(self.initial_data, dict):
+            username = self.initial_data.get("username", "")
+        candidate = self.instance or User(username=username if isinstance(username, str) else "")
+        try:
+            validate_password(value, user=candidate)
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError(list(exc.messages))
+        return value
 
     def validate(self, attrs):
         instance = getattr(self, "instance", None)

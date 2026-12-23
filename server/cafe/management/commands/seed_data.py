@@ -48,32 +48,31 @@ class Command(BaseCommand):
                 user_drift.append(username)
 
         category_created = 0
-        category_updated = 0
-        categories = {}
-        for name in CATEGORIES:
-            category, created = Category.objects.update_or_create(name=name)
-            categories[name] = category
-            if created:
+        categories = {category.name: category for category in Category.objects.all()}
+        if not categories:
+            for name in CATEGORIES:
+                categories[name] = Category.objects.create(name=name)
                 category_created += 1
-            else:
-                category_updated += 1
 
         item_created = 0
-        item_updated = 0
-        for name, category_name, price in ITEMS:
-            _, created = MenuItem.objects.update_or_create(
-                name=name,
-                defaults={"category": categories[category_name], "price": price},
-            )
-            if created:
+        if not MenuItem.objects.exists():
+            for name, category_name, price in ITEMS:
+                category = categories.get(category_name)
+                if category is None:
+                    category = Category.objects.create(name=category_name)
+                    categories[category_name] = category
+                    category_created += 1
+                MenuItem.objects.create(
+                    name=name,
+                    category=category,
+                    price=price,
+                )
                 item_created += 1
-            else:
-                item_updated += 1
 
         self.stdout.write(
             f"Người dùng: tạo mới {user_created}. "
-            f"Loại: tạo mới {category_created}, đã có {category_updated}. "
-            f"Món: tạo mới {item_created}, đã có {item_updated}."
+            f"Loại: tạo mới {category_created}. "
+            f"Món: tạo mới {item_created}."
         )
         if user_drift:
             self.stdout.write(

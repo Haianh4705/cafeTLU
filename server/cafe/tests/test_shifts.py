@@ -1,5 +1,6 @@
 from decimal import Decimal
 
+from django.db import IntegrityError, transaction
 from django.test import TestCase
 from rest_framework.test import APIClient
 
@@ -150,6 +151,35 @@ class ShiftCloseTests(ShiftTestCase):
         self.assertEqual(response.status_code, 400)
         self.assertEqual(Shift.objects.get(pk=shift_id).status, Shift.Status.OPEN)
 
+    def test_close_non_numeric_id_is_not_found(self):
+        response = self.staff.post(
+            "/api/shifts/abc/close/",
+            {"closing_cash": "1"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 404)
+
+    def test_close_handles_expected_cash_above_ten_digits(self):
+        shift = Shift.objects.create(
+            user=self.staff_user,
+            opening_cash=Decimal("100000"),
+        )
+        for index in range(2):
+            Order.objects.create(
+                shift=shift,
+                invoice_number=f"HD{index}",
+                payment_method=Order.PaymentMethod.CASH,
+                total_amount=Decimal("60000000"),
+            )
+        response = self.staff.post(
+            f"/api/shifts/{shift.id}/close/",
+            {"closing_cash": "0"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["expected_cash"], "120100000.00")
+        self.assertEqual(response.data["cash_difference"], "-120100000.00")
+
     def test_close_unknown_shift_is_not_found(self):
         response = self.staff.post(
             "/api/shifts/999999/close/",
@@ -206,3 +236,16 @@ class ShiftPermissionTests(ShiftTestCase):
 
     def test_current_requires_authentication(self):
         self.assertEqual(APIClient().get("/api/shifts/current/").status_code, 401)
+
+
+class ShiftConstraintTests(TestCase):
+    def test_database_rejects_second_open_shift(self):
+        user = User.objects.create_user(
+            username="nhanvien",
+            password=PASSWORD,
+            role=User.Role.STAFF,
+        )
+        Shift.objects.create(user=user, opening_cash=Decimal("0"))
+        with self.assertRaises(IntegrityError):
+            with transaction.atomic():
+                Shift.objects.create(user=user, opening_cash=Decimal("0"))

@@ -1,7 +1,7 @@
 # Tiến độ và trạng thái dự án
 
 Cập nhật: 23/12/2026. Kiến trúc 2.1 đã được áp dụng. M0 đến M3 đã triển khai và
-commit, kèm bốn quyết định sản phẩm sau rà soát.
+commit, kèm bốn quyết định sản phẩm và ba gói sửa A, B, C sau rà soát.
 
 ## Môi trường hiện tại
 
@@ -14,7 +14,8 @@ commit, kèm bốn quyết định sản phẩm sau rà soát.
 - Repo Git có commit nền `2e9f535`.
 - `server/` đã cấu hình MySQL, health API và app `cafe`.
 - `desktop/` và `packaging/` chưa có mã nguồn.
-- Test tự động cho M1 đến M3 chạy bằng `manage.py test cafe`, 53 test.
+- Test tự động cho M1 đến M3 chạy bằng `manage.py test cafe`, 67 test.
+- MySQL đã nạp bảng múi giờ (`mysql_tzinfo_to_sql`), `CONVERT_TZ` chạy đúng.
 - Repo đẩy lên GitHub `Haianh4705/cafeTLU` ở nhánh `v2.1-rewrite`.
 
 ## Thay đổi 2.1 đã áp dụng
@@ -88,3 +89,12 @@ Bước tiếp theo là M4. Đơn tại quầy và thanh toán.
   duyệt. Chốt bốn quyết định sản phẩm: bỏ `Category.is_active`, dùng `AuditLog` cho
   người đóng ca, ADMIN xoá được tài khoản chưa từng có ca, một token mỗi tài khoản.
   Đã bỏ `Category.is_active` và thêm `DELETE /api/users/{id}/`; 53 test đều xanh.
+- 23/12/2026. Sửa theo gói A: refresh đồng thời không còn 500, đăng nhập chịu
+  username không phải chuỗi, `expected_cash` và `cash_difference` lên 14 chữ số,
+  mọi đường ghi mật khẩu qua `validate_password`, một ca OPEN mỗi người ràng buộc
+  bằng cột sinh và unique index, id ca không phải số trả 404.
+- 23/12/2026. Sửa theo gói B: `seed_data` chỉ khởi tạo, không nhân đôi khi món mẫu
+  bị đổi tên và không ghi đè giá đã sửa; bộ lọc thực đơn trả 400 khi tham số sai.
+- 23/12/2026. Sửa theo gói C: nạp bảng múi giờ MySQL, `DEBUG` mặc định `False`,
+  thiếu `.env` báo `ImproperlyConfigured` nêu tên biến, sai đăng nhập 5 lần thì
+  khoá 5 phút trả 429. Tổng 67 test xanh.

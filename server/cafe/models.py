@@ -1,8 +1,7 @@
 from django.conf import settings
 from django.contrib.auth.models import AbstractUser
-from django.core.exceptions import ValidationError
 from django.db import models
-from django.db.models import Q
+from django.db.models import Case, F, IntegerField, Q, Value, When
 
 
 class User(AbstractUser):
@@ -72,25 +71,31 @@ class Shift(models.Model):
     closed_at = models.DateTimeField(null=True, blank=True)
     opening_cash = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     closing_cash = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
-    expected_cash = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
-    cash_difference = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    expected_cash = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True)
+    cash_difference = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True)
     note = models.TextField(blank=True)
+    open_user = models.GeneratedField(
+        expression=Case(
+            When(status="OPEN", then=F("user")),
+            default=Value(None),
+            output_field=IntegerField(),
+        ),
+        output_field=IntegerField(null=True),
+        db_persist=True,
+        null=True,
+    )
 
     class Meta:
         ordering = ["-opened_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["open_user"],
+                name="unique_open_shift_per_user",
+            ),
+        ]
 
     def __str__(self):
         return f"{self.user} - {self.status}"
-
-    def save(self, *args, **kwargs):
-        if self.status == self.Status.OPEN:
-            open_shift_exists = Shift.objects.filter(
-                user=self.user,
-                status=self.Status.OPEN,
-            ).exclude(pk=self.pk).exists()
-            if open_shift_exists:
-                raise ValidationError("Mỗi người dùng chỉ được có một ca OPEN.")
-        super().save(*args, **kwargs)
 
 
 class Order(models.Model):

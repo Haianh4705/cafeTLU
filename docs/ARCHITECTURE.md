@@ -29,6 +29,18 @@ backups/      dữ liệu làm việc, không đóng gói
   khoá bằng `is_active=false`.
 - Mỗi tài khoản một token, dùng chung giữa các lần đăng nhập. Desktop không gọi
   `/api/auth/refresh/`; gặp 401 thì quay về màn hình đăng nhập.
+- `Shift.expected_cash` và `cash_difference` dùng `Decimal(14,2)` cho tổng tiền;
+  các khoản tiền lẻ khác dùng `Decimal(10,2)`.
+- Một ca OPEN mỗi người là ràng buộc DB qua cột sinh `open_user` và unique index.
+- Mật khẩu ở mọi đường ghi đều qua `validate_password` của Django.
+- `seed_data` là lệnh khởi tạo: bảng loại, món đã có dữ liệu thì giữ nguyên, không
+  ghi đè tên, giá hay trạng thái người dùng đã sửa.
+- `DEBUG` mặc định `False`; bật bằng `DJANGO_DEBUG=True` trong `.env`.
+- Thiếu biến bắt buộc thì Django dừng với `ImproperlyConfigured` nêu tên biến.
+- Ca mở quá nửa đêm: MySQL phải có bảng múi giờ. Cài bằng
+  `mysql_tzinfo_to_sql /usr/share/zoneinfo | mysql -u root mysql`. Khi làm báo cáo
+  ở M6 lọc ngày theo khoảng UTC của ngày Việt Nam để không phụ thuộc bảng này.
+- Đăng nhập sai 5 lần cùng tên đăng nhập thì khoá 5 phút trong cache tiến trình.
 
 ## Thứ tự triển khai
 

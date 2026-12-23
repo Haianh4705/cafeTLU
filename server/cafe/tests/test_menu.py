@@ -156,11 +156,25 @@ class MenuTests(TestCase):
             ["45000.00", "40000.00", "30000.00"],
         )
 
-    def test_invalid_price_bounds_are_ignored(self):
-        for value in ["nan", "abc"]:
+    def test_invalid_price_bounds_are_rejected(self):
+        for value in ["nan", "abc", "Infinity"]:
             response = self.manager.get("/api/items/", {"price_min": value})
-            self.assertEqual(response.status_code, 200)
-            self.assertEqual(len(response.data), 3)
+            self.assertEqual(response.status_code, 400)
+
+    def test_invalid_filter_values_are_rejected(self):
+        params = [
+            {"category": "abc"},
+            {"is_active": "maybe"},
+            {"ordering": "bogus"},
+        ]
+        for query in params:
+            response = self.manager.get("/api/items/", query)
+            self.assertEqual(response.status_code, 400)
+
+    def test_is_active_flag_is_case_insensitive(self):
+        response = self.manager.get("/api/items/", {"is_active": "TRUE"})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.data), 2)
 
     def test_item_price_must_be_positive(self):
         response = self.manager.post(
