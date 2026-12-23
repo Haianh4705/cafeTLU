@@ -240,9 +240,8 @@ class ShiftOrderAuditTests(AuditTestCase):
         response = self.staff.post(
             "/api/orders/",
             {
-                "items": [{"menu_item": MenuItem.objects.get().id, "quantity": 1}],
+                "items": [],
                 "payment_method": "CASH",
-                "received_amount": "1000",
             },
             format="json",
         )

@@ -384,8 +384,8 @@ class InvoicePdfTests(unittest.TestCase):
             "shift": 3,
             "username": "staff",
             "payment_method": "CASH",
-            "received_amount": "200000.00",
-            "change_amount": "85000.00",
+            "received_amount": "115000.00",
+            "change_amount": "0.00",
             "payment_reference": "",
             "total_amount": "115000.00",
             "paid_at": "2026-12-23T18:05:00.000000+07:00",
@@ -472,15 +472,24 @@ class InvoicePdfTests(unittest.TestCase):
             "35.000đ",
             "TỔNG CỘNG",
             "115.000đ",
-            "Tiền khách đưa",
-            "200.000đ",
-            "Tiền thừa",
-            "85.000đ",
             "Cảm ơn quý khách đã ghé Cafe TLU!",
         ):
             self.assertIn(expected, text)
         self.assertNotIn("Chuyển khoản", text)
         self.assertNotIn("Mã tham chiếu", text)
+        self.assertNotIn("Tiền khách đưa", text)
+        self.assertNotIn("Tiền thừa", text)
+
+    def test_legacy_cash_order_with_change_still_shows_change(self):
+        order = self.cash_order()
+        order["received_amount"] = "200000.00"
+        order["change_amount"] = "85000.00"
+        path = os.path.join(self.temp_dir, "legacy.pdf")
+        render_invoice_pdf(order, path)
+        text = _pdf_text(path)
+        self.assertIn("Tiền thừa", text)
+        self.assertIn("85.000đ", text)
+        self.assertNotIn("Tiền khách đưa", text)
 
     def test_renders_bank_transfer_invoice_with_reference(self):
         path = os.path.join(self.temp_dir, "bank.pdf")

@@ -134,8 +134,8 @@ class OrderCreateTests(OrderTestCase):
         self.assertEqual(response.status_code, 201)
         data = response.data
         self.assertEqual(data["total_amount"], "115000.00")
-        self.assertEqual(data["change_amount"], "85000.00")
-        self.assertEqual(data["received_amount"], "200000.00")
+        self.assertEqual(data["change_amount"], "0.00")
+        self.assertEqual(data["received_amount"], "115000.00")
         self.assertRegex(data["invoice_number"], INVOICE_PATTERN)
         self.assertEqual(data["username"], "nhanvien")
         self.assertEqual(data["payment_method"], "CASH")
@@ -187,15 +187,23 @@ class OrderCreateTests(OrderTestCase):
         self.assertEqual(order.change_amount, Decimal("0.00"))
         self.assertEqual(order.payment_reference, "CK123")
 
-    def test_cash_without_received_amount_is_rejected(self):
+    def test_cash_without_received_amount_is_accepted(self):
         response = self.post_order(self.staff, received_amount=None)
-        self.assertEqual(response.status_code, 400)
-        self.assertEqual(Order.objects.count(), 0)
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.data["received_amount"], "115000.00")
+        self.assertEqual(response.data["change_amount"], "0.00")
 
-    def test_cash_received_below_total_is_rejected(self):
+    def test_cash_ignores_received_amount_below_total(self):
         response = self.post_order(self.staff, received_amount="100000")
-        self.assertEqual(response.status_code, 400)
-        self.assertEqual(Order.objects.count(), 0)
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.data["received_amount"], "115000.00")
+        self.assertEqual(response.data["change_amount"], "0.00")
+
+    def test_cash_ignores_received_amount_above_total(self):
+        response = self.post_order(self.staff, received_amount="200000.00")
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.data["received_amount"], "115000.00")
+        self.assertEqual(response.data["change_amount"], "0.00")
 
     def test_cash_received_equal_to_total_succeeds(self):
         response = self.post_order(self.staff, received_amount="115000")

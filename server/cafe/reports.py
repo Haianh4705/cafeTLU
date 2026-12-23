@@ -5,12 +5,21 @@ from zoneinfo import ZoneInfo
 
 from django.db.models import Prefetch
 from openpyxl import Workbook
+from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from rest_framework.exceptions import ValidationError
 
 from .models import Order, OrderItem
 
 VN_TZ = ZoneInfo("Asia/Ho_Chi_Minh")
 MONEY_FORMAT = "#,##0.00"
+XLSX_COLORS = {
+    "title": "A9502F",
+    "heading_bg": "EAD3BA",
+    "heading_fg": "3B2A20",
+    "text": "3B2A20",
+    "row_alt": "FBF4EA",
+    "grid": "DDC9B2",
+}
 DATE_PATTERN = re.compile(r"\d{4}-\d{2}-\d{2}")
 
 
@@ -177,6 +186,51 @@ def by_category_data(orders):
     ]
 
 
+def _heading_fill():
+    return PatternFill("solid", fgColor=XLSX_COLORS["heading_bg"])
+
+
+def _heading_font():
+    return Font(name="Calibri", bold=True, color=XLSX_COLORS["heading_fg"])
+
+
+def _body_font(bold=False):
+    return Font(name="Calibri", bold=bold, color=XLSX_COLORS["text"])
+
+
+def _thin_border():
+    side = Side(style="thin", color=XLSX_COLORS["grid"])
+    return Border(left=side, right=side, top=side, bottom=side)
+
+
+def _style_header_row(sheet, columns):
+    for column in range(1, columns + 1):
+        cell = sheet.cell(row=1, column=column)
+        cell.fill = _heading_fill()
+        cell.font = _heading_font()
+        cell.border = _thin_border()
+        cell.alignment = Alignment(horizontal="center", vertical="center")
+    sheet.freeze_panes = "A2"
+
+
+def _style_body(sheet, columns, money_column=None):
+    for row in range(2, sheet.max_row + 1):
+        for column in range(1, columns + 1):
+            cell = sheet.cell(row=row, column=column)
+            cell.font = _body_font()
+            cell.border = _thin_border()
+            if row % 2 == 0:
+                cell.fill = PatternFill("solid", fgColor=XLSX_COLORS["row_alt"])
+            if money_column is not None and column == money_column:
+                cell.number_format = MONEY_FORMAT
+                cell.alignment = Alignment(horizontal="right")
+
+
+def _set_widths(sheet, widths):
+    for index, width in enumerate(widths, start=1):
+        sheet.column_dimensions[chr(64 + index)].width = width
+
+
 def build_workbook(start_date, end_date, orders):
     order_list = list(orders)
     summary = summary_data(start_date, end_date, order_list)
@@ -200,29 +254,46 @@ def build_workbook(start_date, end_date, orders):
             MONEY_FORMAT,
         ],
     ]
+    title = sheet.cell(row=1, column=1, value="Báo cáo doanh thu CafeTLU")
+    title.font = Font(
+        name="Calibri", bold=True, size=14, color=XLSX_COLORS["title"]
+    )
     for row in summary_rows:
         sheet.append(row[:2])
+        label = sheet.cell(row=sheet.max_row, column=1)
+        value = sheet.cell(row=sheet.max_row, column=2)
+        label.font = _body_font(bold=True)
+        value.font = _body_font()
         if row[2] is not None:
-            sheet.cell(row=sheet.max_row, column=2).number_format = row[2]
+            value.number_format = row[2]
+    _set_widths(sheet, [24, 18])
 
     sheet = workbook.create_sheet("Doanh thu theo ngày")
     sheet.append(["Ngày", "Số đơn", "Doanh thu"])
     for row in daily_data(order_list):
         sheet.append([row["date"], row["order_count"], float(row["revenue"])])
-        sheet.cell(row=sheet.max_row, column=3).number_format = MONEY_FORMAT
+    _style_header_row(sheet, 3)
+    _style_body(sheet, 3, money_column=3)
+    _set_widths(sheet, [16, 12, 18])
 
     sheet = workbook.create_sheet("Top món")
     sheet.append(["Món", "Số lượng", "Doanh thu"])
     for row in top_items_data(order_list):
         sheet.append([row["item_name"], row["quantity"], float(row["revenue"])])
-        sheet.cell(row=sheet.max_row, column=1).data_type = "s"
-        sheet.cell(row=sheet.max_row, column=3).number_format = MONEY_FORMAT
+    _style_header_row(sheet, 3)
+    _style_body(sheet, 3, money_column=3)
+    for row in range(2, sheet.max_row + 1):
+        sheet.cell(row=row, column=1).data_type = "s"
+    _set_widths(sheet, [30, 12, 18])
 
     sheet = workbook.create_sheet("Theo loại")
     sheet.append(["Loại món", "Số lượng", "Doanh thu"])
     for row in by_category_data(order_list):
         sheet.append([row["category_name"], row["quantity"], float(row["revenue"])])
-        sheet.cell(row=sheet.max_row, column=1).data_type = "s"
-        sheet.cell(row=sheet.max_row, column=3).number_format = MONEY_FORMAT
+    _style_header_row(sheet, 3)
+    _style_body(sheet, 3, money_column=3)
+    for row in range(2, sheet.max_row + 1):
+        sheet.cell(row=row, column=1).data_type = "s"
+    _set_widths(sheet, [24, 12, 18])
 
     return workbook

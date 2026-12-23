@@ -1,6 +1,4 @@
-import re
 import uuid
-from decimal import Decimal, InvalidOperation
 from tkinter import filedialog
 
 import ttkbootstrap as ttkb
@@ -13,11 +11,6 @@ MAX_QUANTITY = 999
 PAYMENT_OPTIONS = (("Tiền mặt", "CASH"), ("Chuyển khoản", "BANK_TRANSFER"))
 PAYMENT_CODES = dict(PAYMENT_OPTIONS)
 
-_GROUPED_MONEY = re.compile(r"\d{1,3}(?:([.,])\d{3})+")
-_VIETNAMESE_MONEY = re.compile(r"\d{1,3}(?:\.\d{3})+,\d{1,2}")
-_PLAIN_MONEY = re.compile(r"\d+")
-_DECIMAL_MONEY = re.compile(r"\d+[.,]\d{1,2}")
-
 
 def _as_list(data):
     if isinstance(data, list):
@@ -28,21 +21,6 @@ def _as_list(data):
             if isinstance(value, list):
                 return value
     return []
-
-
-def _parse_received_amount(raw):
-    text = str(raw or "").strip().replace(" ", "")
-    if not text:
-        raise ValueError("empty")
-    if _VIETNAMESE_MONEY.fullmatch(text):
-        return Decimal(text.replace(".", "").replace(",", "."))
-    if _GROUPED_MONEY.fullmatch(text):
-        return Decimal(re.sub(r"[.,]", "", text))
-    if _PLAIN_MONEY.fullmatch(text):
-        return Decimal(text)
-    if _DECIMAL_MONEY.fullmatch(text):
-        return Decimal(text.replace(",", "."))
-    raise ValueError("invalid")
 
 
 def _set_message(label, variable, text, tone="secondary"):
@@ -231,19 +209,19 @@ class SalesView(ttkb.Frame):
         self.payment_box.grid(row=0, column=1, sticky="w", pady=2)
         self.payment_box.bind("<<ComboboxSelected>>", self._on_payment_method_change)
 
-        ttkb.Label(pay_box, text="Tiền khách đưa", bootstyle="secondary").grid(
-            row=1, column=0, sticky="w", padx=(0, 6), pady=2
+        self.reference_label = ttkb.Label(
+            pay_box, text="Mã tham chiếu", bootstyle="secondary"
         )
-        self.received_var = ttkb.StringVar(master=self)
-        self.received_entry = ttkb.Entry(pay_box, textvariable=self.received_var)
-        self.received_entry.grid(row=1, column=1, sticky="ew", pady=2)
-
-        ttkb.Label(pay_box, text="Mã tham chiếu", bootstyle="secondary").grid(
-            row=2, column=0, sticky="w", padx=(0, 6), pady=2
-        )
+        self.reference_label.grid(row=1, column=0, sticky="w", padx=(0, 6), pady=2)
         self.reference_var = ttkb.StringVar(master=self)
         self.reference_entry = ttkb.Entry(pay_box, textvariable=self.reference_var)
-        self.reference_entry.grid(row=2, column=1, sticky="ew", pady=2)
+        self.reference_entry.grid(row=1, column=1, sticky="ew", pady=2)
+        self.reference_hint = ttkb.Label(
+            pay_box,
+            text="Mã giao dịch ngân hàng, không bắt buộc",
+            bootstyle="secondary",
+        )
+        self.reference_hint.grid(row=2, column=1, sticky="w", pady=(0, 2))
 
         self.total_var = ttkb.StringVar(master=self, value="Tổng tiền: 0đ")
         self.total_label = ttkb.Label(
@@ -523,8 +501,15 @@ class SalesView(ttkb.Frame):
         _set_message(self.message_label, self.message_var, "")
 
     def _update_payment_fields(self):
-        state = "normal" if self._payment_method() == "CASH" else "disabled"
-        self.received_entry.configure(state=state)
+        is_transfer = self._payment_method() == "BANK_TRANSFER"
+        if is_transfer:
+            self.reference_label.grid()
+            self.reference_entry.grid()
+            self.reference_hint.grid()
+        else:
+            self.reference_label.grid_remove()
+            self.reference_entry.grid_remove()
+            self.reference_hint.grid_remove()
 
     def checkout(self):
         if self._checkout_in_flight:
@@ -540,27 +525,7 @@ class SalesView(ttkb.Frame):
         method = self._payment_method()
         payload = self.cart.to_payload()
         payload["payment_method"] = method
-        if method == "CASH":
-            try:
-                received = _parse_received_amount(self.received_var.get())
-            except (ValueError, InvalidOperation):
-                _set_message(
-                    self.message_label,
-                    self.message_var,
-                    "Tiền khách đưa không hợp lệ. Hãy nhập số tiền, ví dụ 200000.",
-                    tone="danger",
-                )
-                return
-            if received < self.cart.total():
-                _set_message(
-                    self.message_label,
-                    self.message_var,
-                    "Tiền khách đưa không đủ để thanh toán.",
-                    tone="danger",
-                )
-                return
-            payload["received_amount"] = f"{received:.2f}"
-        else:
+        if method == "BANK_TRANSFER":
             payload["payment_reference"] = self.reference_var.get().strip()
         if self._pending_request_id is None:
             self._pending_request_id = uuid.uuid4().hex
@@ -599,7 +564,6 @@ class SalesView(ttkb.Frame):
         self._pending_request_id = None
         self.cart.clear()
         self.note_var.set("")
-        self.received_var.set("")
         self.reference_var.set("")
         self.payment_var.set(PAYMENT_OPTIONS[0][0])
         self._update_payment_fields()
@@ -610,13 +574,7 @@ class SalesView(ttkb.Frame):
         if not isinstance(order, dict):
             order = {}
         invoice_number = order.get("invoice_number", "")
-        if order.get("payment_method") == "CASH":
-            message = (
-                f"Thanh toán thành công. Hoá đơn {invoice_number}. "
-                f"Tiền thừa: {format_money(order.get('change_amount'))}."
-            )
-        else:
-            message = f"Thanh toán thành công. Hoá đơn {invoice_number}."
+        message = f"Thanh toán thành công. Hoá đơn {invoice_number}."
         _set_message(
             self.message_label, self.message_var, message, tone="success"
         )

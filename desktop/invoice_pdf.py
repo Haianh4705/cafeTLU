@@ -86,6 +86,17 @@ def _ensure_font():
         _registered_fonts.add(FONT_PATH)
 
 
+PDF_COLORS = {
+    "title": "#A9502F",
+    "muted": "#7A5B45",
+    "text": "#3B2A20",
+    "heading_bg": "#EAD3BA",
+    "row_alt": "#FBF4EA",
+    "grid": "#DDC9B2",
+    "rule": "#C9AE92",
+}
+
+
 def _styles():
     return {
         "title": ParagraphStyle(
@@ -94,6 +105,7 @@ def _styles():
             fontSize=20,
             leading=26,
             alignment=1,
+            textColor=colors.HexColor(PDF_COLORS["title"]),
             spaceAfter=2,
         ),
         "subtitle": ParagraphStyle(
@@ -102,7 +114,7 @@ def _styles():
             fontSize=11,
             leading=15,
             alignment=1,
-            textColor=colors.HexColor("#555555"),
+            textColor=colors.HexColor(PDF_COLORS["muted"]),
             spaceAfter=10,
         ),
         "label": ParagraphStyle(
@@ -110,7 +122,7 @@ def _styles():
             fontName=FONT_NAME,
             fontSize=10,
             leading=14,
-            textColor=colors.HexColor("#555555"),
+            textColor=colors.HexColor(PDF_COLORS["muted"]),
         ),
         "value": ParagraphStyle(
             "InvoiceValue",
@@ -130,6 +142,7 @@ def _styles():
             fontName=FONT_NAME,
             fontSize=9,
             leading=12,
+            textColor=colors.HexColor(PDF_COLORS["text"]),
         ),
         "cell_right": ParagraphStyle(
             "InvoiceCellRight",
@@ -236,9 +249,9 @@ def _items_table(order, styles):
     table.setStyle(
         TableStyle(
             [
-                ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#e8eef5")),
+                ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor(PDF_COLORS["heading_bg"])),
                 ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-                ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#b8c2cc")),
+                ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor(PDF_COLORS["grid"])),
                 ("TOPPADDING", (0, 0), (-1, -1), 5),
                 ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
             ]
@@ -254,19 +267,12 @@ def _totals_table(order, styles):
             Paragraph(format_money(order.get("total_amount")), styles["total_value"]),
         ]
     ]
-    if str(order.get("payment_method") or "") == "CASH":
-        received = order.get("received_amount")
-        if received is not None:
-            rows.append(
-                [
-                    Paragraph("Tiền khách đưa", styles["total_label"]),
-                    Paragraph(format_money(received), styles["value_right"]),
-                ]
-            )
+    change = order.get("change_amount")
+    if str(order.get("payment_method") or "") == "CASH" and _as_decimal(change) > 0:
         rows.append(
             [
                 Paragraph("Tiền thừa", styles["total_label"]),
-                Paragraph(format_money(order.get("change_amount")), styles["value_right"]),
+                Paragraph(format_money(change), styles["value_right"]),
             ]
         )
     reference = str(order.get("payment_reference") or "").strip()
@@ -282,8 +288,8 @@ def _totals_table(order, styles):
         TableStyle(
             [
                 ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-                ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#f0f4f8")),
-                ("LINEBELOW", (0, 0), (-1, 0), 0.75, colors.HexColor("#888888")),
+                ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor(PDF_COLORS["heading_bg"])),
+                ("LINEBELOW", (0, 0), (-1, 0), 0.75, colors.HexColor(PDF_COLORS["rule"])),
                 ("TOPPADDING", (0, 0), (-1, -1), 3),
                 ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
             ]

@@ -22,8 +22,8 @@ ROLE_LABELS = {
 }
 TAB_LAYOUT = {
     "STAFF": ("sales", "history"),
-    "MANAGER": ("sales", "history", "menu", "stock", "reports", "audit"),
-    "ADMIN": ("sales", "history", "menu", "stock", "reports", "audit", "users"),
+    "MANAGER": ("menu", "stock", "reports", "audit"),
+    "ADMIN": ("menu", "stock", "reports", "audit", "users"),
 }
 TAB_LABELS = {
     "sales": "Bán hàng",
@@ -38,6 +38,10 @@ TAB_LABELS = {
 
 def tabs_for_role(role):
     return TAB_LAYOUT.get(role, TAB_LAYOUT["STAFF"])
+
+
+def role_sells(role):
+    return "sales" in tabs_for_role(role)
 
 
 def _valid_opening_cash(raw):
@@ -183,7 +187,11 @@ class CafeApp(ttk.Window):
         self.update_idletasks()
         try:
             self.client.login(username, password)
-            current = self.client.get("shifts/current/")
+            role = str((self.client.user or {}).get("role") or "STAFF")
+            if role_sells(role):
+                current = self.client.get("shifts/current/")
+            else:
+                current = None
         except ApiError as error:
             self.client.logout()
             self._set_login_buttons("normal")
@@ -191,7 +199,7 @@ class CafeApp(ttk.Window):
             return
         self._set_login_buttons("normal")
         shift = current.get("shift") if isinstance(current, dict) else None
-        if shift:
+        if shift or not role_sells(role):
             self.show_workspace()
         else:
             self.show_shift_open()

@@ -6,6 +6,13 @@ from api_client import ApiClient, ApiError
 from invoice_pdf import format_paid_at
 
 INGREDIENT_COLUMNS = ("id", "name", "unit", "current_stock", "min_stock", "low_stock", "is_active")
+REASON_OPTIONS = (
+    "Nhập hàng",
+    "Hao hụt",
+    "Kiểm kê",
+    "Hết hạn",
+    "Sai số",
+)
 MOVEMENT_COLUMNS = ("created_at", "delta", "reason", "created_by")
 
 
@@ -189,7 +196,11 @@ class StockView(ttkb.Frame):
         ttkb.Label(adjust_box, text="Lý do", bootstyle="secondary").grid(
             row=0, column=2, sticky="w", padx=(10, 6), pady=2
         )
-        self.reason_entry = ttkb.Entry(adjust_box, textvariable=self.reason_var)
+        self.reason_entry = ttkb.Combobox(
+            adjust_box,
+            textvariable=self.reason_var,
+            values=list(REASON_OPTIONS),
+        )
         self.reason_entry.grid(row=0, column=3, sticky="ew", pady=2)
         self.adjust_button = ttkb.Button(
             adjust_box,

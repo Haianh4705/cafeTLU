@@ -83,11 +83,13 @@ Cần backend đang chạy ở `127.0.0.1:8000`. Mở cửa sổ desktop:
 Đăng nhập bằng `staff`, mở ca, chọn món và thanh toán. Hoá đơn PDF xuất từ tab
 Lịch sử đơn. Token và giỏ món chỉ nằm trong RAM, đóng app là mất.
 
-Tab theo vai trò: `staff` chỉ thấy Bán hàng và Lịch sử đơn; `manager` thấy thêm
-Thực đơn, Kho, Báo cáo, Nhật ký; `admin` thấy thêm Tài khoản. Báo cáo có biểu đồ
+Tab theo vai trò: `staff` thấy Bán hàng và Lịch sử đơn; `manager` thấy Thực đơn,
+Kho, Báo cáo, Nhật ký; `admin` thấy thêm Tài khoản. Quản lý và admin không bán
+hàng và không phải mở ca. Báo cáo có biểu đồ
 doanh thu theo ngày và xuất Excel; Kho có điều chỉnh tồn kèm lý do và lịch sử.
 
-Giao diện dùng theme riêng `cafetlu-warm` trong `desktop/warm_theme.py`: nền kem
+Giao diện, hoá đơn PDF và tệp Excel dùng chung theme `cafetlu-warm` trong
+`desktop/warm_theme.py`: nền kem
 `#FBF4EA`, chữ nâu than `#3B2A20`, màu nhấn gạch nung `#A9502F`, bảng và tiêu đề
 bảng tông be ấm. Chữ trên nền đạt tương phản từ 9,4:1 trở lên. Trong giỏ món, chọn
 một dòng rồi dùng bốn nút `-5`, `-1`, `+1`, `+5` để đổi số lượng nhanh; giảm xuống

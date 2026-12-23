@@ -187,3 +187,9 @@ Bước tiếp theo là chạy M8.8 trên máy Windows rồi hoàn thiện báo 
   chưa đủ ấm: nền #FBF4EA, chữ #3B2A20, nhấn #A9502F, bảng và tiêu đề bảng tông be,
   biểu đồ báo cáo lấy màu nhấn của theme. Thay hai nút Tăng/Giảm bằng bốn nút `-5`,
   `-1`, `+1`, `+5`, có test biên dưới và biên 999. Tổng 138 test desktop xanh.
+- 23/12/2026. Bỏ tab Bán hàng của MANAGER và ADMIN, hai vai trò này vào thẳng
+  workspace và không mở ca. CASH thu đúng giá: bỏ ô tiền khách đưa ở giao diện và
+  backend đặt `received_amount` bằng tổng, tiền thừa 0; mã tham chiếu chỉ hiện khi
+  chuyển khoản. Hoá đơn PDF và tệp Excel dùng bảng màu ấm của theme, Excel có tiêu
+  đề màu, tô đầu bảng, viền, đóng băng dòng đầu. Tab Kho có ô lý do chọn sẵn.
+  146 test desktop và 156 test backend xanh.

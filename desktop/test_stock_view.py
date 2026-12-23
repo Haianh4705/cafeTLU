@@ -64,6 +64,44 @@ MOVEMENTS = {
 }
 
 
+class StockReasonTests(unittest.TestCase):
+    def setUp(self):
+        self.root = ttkb.Window(themename="flatly")
+        import warm_theme
+
+        warm_theme.install(self.root.style)
+        self.root.withdraw()
+        self.client = FakeClient()
+        self.view = StockView(self.root, self.client)
+        self.root.update_idletasks()
+
+    def tearDown(self):
+        self.root.destroy()
+
+    def test_reason_field_offers_preset_choices(self):
+        values = list(self.view.reason_entry.cget("values"))
+        self.assertEqual(
+            values,
+            ["Nhập hàng", "Hao hụt", "Kiểm kê", "Hết hạn", "Sai số"],
+        )
+
+    def test_preset_reason_is_sent_to_api(self):
+        ingredient_id = self.view.ingredients[0]["id"]
+        self.view.reason_var.set("Nhập hàng")
+        self.view.new_stock_var.set("1200.000")
+        ok = self.view.adjust(ingredient_id, "1200.000", "Nhập hàng")
+        self.assertTrue(ok)
+        payloads = [
+            call for call in self.client.calls if "adjust" in call[1]
+        ]
+        self.assertEqual(payloads[0][2]["reason"], "Nhập hàng")
+
+    def test_free_text_reason_still_accepted(self):
+        ingredient_id = self.view.ingredients[0]["id"]
+        ok = self.view.adjust(ingredient_id, "900.000", "Kiểm kê tháng 12")
+        self.assertTrue(ok)
+
+
 class FakeClient:
     def __init__(self):
         self.calls = []

@@ -159,8 +159,11 @@ Quy tắc:
 - Client không gửi giá, tổng tiền hoặc số hoá đơn.
 - Backend lấy giá hiện tại, lưu snapshot tên và giá vào `OrderItem`.
 - Tổng tiền bằng tổng các dòng món. Không có bước giảm giá.
-- `CASH` cần `received_amount >= total_amount`.
-- `BANK_TRANSFER` không cần tiền thừa.
+- `CASH` không cần gửi `received_amount`. Backend luôn đặt `received_amount` bằng
+  `total_amount` và `change_amount` bằng 0, vì quầy thu đúng giá. Gửi kèm giá trị
+  khác cũng bị bỏ qua, không gây lỗi.
+- `BANK_TRANSFER` không có `received_amount`; `payment_reference` là mã giao dịch
+  ngân hàng, không bắt buộc.
 - Trả 409 nếu người dùng không có ca OPEN. Khoá dòng ca khi tạo đơn để đóng ca
   đồng thời không bỏ sót đơn.
 - Mỗi lần POST thành công tạo đúng một Order. Không có đơn OPEN, huỷ hoặc hoàn tiền.
@@ -172,7 +175,7 @@ Quy tắc:
   không trả đơn cũ. Bỏ trống thì mỗi lần POST là một đơn mới.
 - Response trả đơn đã lưu, gồm `id`, `invoice_number`, `shift`, `username`,
   `payment_method`, `received_amount`, `change_amount`, `payment_reference`,
-  `total_amount`, `paid_at` và `items`. Mỗi dòng gồm `id`, `menu_item`,
+  `total_amount`, `paid_at` và `items`. Với CASH, `change_amount` luôn `"0.00"`. Mỗi dòng gồm `id`, `menu_item`,
   `item_name`, `unit_price`, `quantity`, `note`, `line_total`.
 - PATCH, PUT, DELETE trên đơn trả 405; không có route huỷ, hoàn tiền hay sửa dòng.
 - `GET /api/orders/` mới nhất trước; NHÂN VIÊN chỉ thấy đơn của mình và xem đơn

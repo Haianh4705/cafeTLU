@@ -319,16 +319,8 @@ class OrderCreateSerializer(serializers.Serializer):
                 {"items": "Tổng tiền vượt quá giới hạn."}
             )
         if attrs["payment_method"] == Order.PaymentMethod.CASH:
-            received_amount = attrs.get("received_amount")
-            if received_amount is None:
-                raise serializers.ValidationError(
-                    {"received_amount": "Cần tiền khách đưa."}
-                )
-            if received_amount < total:
-                raise serializers.ValidationError(
-                    {"received_amount": "Tiền khách đưa không đủ."}
-                )
-            change_amount = received_amount - total
+            received_amount = total
+            change_amount = Decimal("0")
         else:
             received_amount = None
             change_amount = Decimal("0")

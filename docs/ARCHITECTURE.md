@@ -49,6 +49,12 @@ backups/      dữ liệu làm việc, không đóng gói
   phương thức, tiền nhận, tiền thừa và tham chiếu. Lệch một trường là 409.
 - Ô tên món và tên loại trong Excel bị ép kiểu chuỗi để không thành công thức.
 - Loại món, món và nguyên liệu không nhận PUT, chỉ POST, PATCH, DELETE.
+- Quầy thu đúng giá: CASH không có ô tiền khách đưa, backend đặt `received_amount`
+  bằng tổng và tiền thừa 0. Mã tham chiếu chỉ hiện khi chọn chuyển khoản.
+- STAFF bán hàng và mở ca. MANAGER và ADMIN không có tab Bán hàng, không mở ca;
+  sau đăng nhập vào thẳng workspace theo vai trò.
+- Theme `cafetlu-warm` dùng cho cả giao diện, hoá đơn PDF và tệp Excel: nền kem
+  `#FBF4EA`, tiêu đề gạch `#A9502F`, tiêu đề bảng `#EAD3BA`, lưới `#DDC9B2`.
 - Desktop M7 gồm `api_client.py`, `main.py`, `cart.py`, `sales_view.py`,
   `invoice_pdf.py`; font DejaVuSans nằm trong `desktop/assets/fonts`. Token và giỏ
   món chỉ trong RAM. Mỗi lần thanh toán giữ một `request_id` và khoá nút gửi.
