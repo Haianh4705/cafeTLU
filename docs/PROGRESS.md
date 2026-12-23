@@ -14,6 +14,8 @@ và commit. M1 ở `370d1c8`.
 - Repo Git có commit nền `2e9f535`.
 - `server/` đã cấu hình MySQL, health API và app `cafe`.
 - `desktop/` và `packaging/` chưa có mã nguồn.
+- Test tự động cho M1 và M2 chạy bằng `manage.py test cafe`, 33 test.
+- Repo đẩy lên GitHub `Haianh4705/cafeTLU` ở nhánh `v2.1-rewrite`.
 
 ## Thay đổi 2.1 đã áp dụng
 
@@ -69,3 +71,5 @@ Bước tiếp theo là M3. Ca làm việc và chốt tiền mặt.
   quản lý tài khoản.
 - 23/12/2026. Hoàn tất M2. API thực đơn, phân quyền theo vai trò và lệnh
   `seed_data` idempotent.
+- 23/12/2026. Thêm 33 test tự động cho M1 và M2, tích checklist A1-A8 và B1-B4.
+  Đẩy mã nguồn lên GitHub.
