@@ -1,10 +1,12 @@
+from decimal import Decimal
+
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 from rest_framework.authtoken.models import Token
 from rest_framework.validators import UniqueValidator
 
-from .models import Category, MenuItem, Shift, User
+from .models import Category, MenuItem, Order, OrderItem, Shift, User
 
 
 class UserSerializer(serializers.ModelSerializer):
@@ -197,3 +199,134 @@ class CloseShiftSerializer(serializers.Serializer):
         required=True,
     )
     note = serializers.CharField(required=False, allow_blank=True)
+
+
+class OrderItemSerializer(serializers.ModelSerializer):
+    line_total = serializers.SerializerMethodField()
+
+    class Meta:
+        model = OrderItem
+        fields = [
+            "id",
+            "menu_item",
+            "item_name",
+            "unit_price",
+            "quantity",
+            "note",
+            "line_total",
+        ]
+        read_only_fields = fields
+
+    def get_line_total(self, obj):
+        return "%.2f" % obj.line_total
+
+
+class OrderSerializer(serializers.ModelSerializer):
+    username = serializers.ReadOnlyField(source="shift.user.username")
+    items = OrderItemSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = Order
+        fields = [
+            "id",
+            "invoice_number",
+            "shift",
+            "username",
+            "payment_method",
+            "received_amount",
+            "change_amount",
+            "payment_reference",
+            "total_amount",
+            "paid_at",
+            "items",
+        ]
+        read_only_fields = fields
+
+
+class OrderItemInputSerializer(serializers.Serializer):
+    menu_item = serializers.PrimaryKeyRelatedField(
+        queryset=MenuItem.objects.all(),
+        error_messages={
+            "does_not_exist": "Không tìm thấy món có mã {pk_value}.",
+        },
+    )
+    quantity = serializers.IntegerField(min_value=1, max_value=999)
+    note = serializers.CharField(
+        max_length=255,
+        required=False,
+        allow_blank=True,
+        default="",
+    )
+
+
+class OrderCreateSerializer(serializers.Serializer):
+    items = OrderItemInputSerializer(
+        many=True,
+        allow_empty=False,
+        error_messages={"empty": "Đơn phải có ít nhất một món."},
+    )
+    payment_method = serializers.ChoiceField(
+        choices=Order.PaymentMethod.choices,
+        error_messages={"invalid_choice": "Phương thức thanh toán không hợp lệ."},
+    )
+    received_amount = serializers.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        min_value=0,
+        required=False,
+        allow_null=True,
+    )
+    payment_reference = serializers.CharField(
+        max_length=100,
+        required=False,
+        allow_blank=True,
+        default="",
+    )
+    request_id = serializers.CharField(
+        max_length=64,
+        required=False,
+        allow_blank=True,
+        allow_null=True,
+    )
+
+    def validate_items(self, value):
+        for line in value:
+            menu_item = line["menu_item"]
+            if not menu_item.is_active:
+                raise serializers.ValidationError(
+                    f"Món {menu_item.name} đã ngừng bán."
+                )
+        return value
+
+    def validate(self, attrs):
+        items = attrs["items"]
+        total = sum(
+            (line["menu_item"].price * line["quantity"] for line in items),
+            Decimal("0"),
+        )
+        if total > Decimal("99999999.99"):
+            raise serializers.ValidationError(
+                {"items": "Tổng tiền vượt quá giới hạn."}
+            )
+        if attrs["payment_method"] == Order.PaymentMethod.CASH:
+            received_amount = attrs.get("received_amount")
+            if received_amount is None:
+                raise serializers.ValidationError(
+                    {"received_amount": "Cần tiền khách đưa."}
+                )
+            if received_amount < total:
+                raise serializers.ValidationError(
+                    {"received_amount": "Tiền khách đưa không đủ."}
+                )
+            change_amount = received_amount - total
+        else:
+            received_amount = None
+            change_amount = Decimal("0")
+        request_id = attrs.get("request_id")
+        if request_id is not None:
+            request_id = request_id.strip() or None
+        attrs["received_amount"] = received_amount
+        attrs["change_amount"] = change_amount
+        attrs["total_amount"] = total
+        attrs["request_id"] = request_id
+        return attrs

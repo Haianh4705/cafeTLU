@@ -23,6 +23,9 @@ backups/      dữ liệu làm việc, không đóng gói
 - Giỏ món chỉ nằm trong RAM desktop.
 - Kho chỉ điều chỉnh thủ công, không tự trừ khi bán.
 - Không có bàn, khuyến mãi, huỷ đơn, hoàn tiền, đơn nháp hoặc công thức món.
+- `Order.request_id` là khoá idempotency tuỳ chọn cho một lần thanh toán. Gửi lại
+  cùng mã nhận đúng đơn cũ, không tạo đơn thứ hai.
+- Tạo đơn khoá dòng ca OPEN; số hoá đơn theo ngày Việt Nam, đụng độ thì thử lại.
 - Loại món chỉ gồm tên và mô tả. Trạng thái bán duy nhất nằm ở món.
 - `Shift` không có cột người đóng ca. Ai đóng ca ghi ở `AuditLog` từ M5.
 - ADMIN xoá được tài khoản không phải ADMIN và chưa từng có ca; người đã có ca chỉ

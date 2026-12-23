@@ -3,8 +3,8 @@
 Chạy backend từ `server/` và dùng dữ liệu mẫu trong [ROADMAP.md](ROADMAP.md), mục 3.
 Đánh dấu mục đạt sau khi quan sát kết quả thật.
 
-A, B và C đã kiểm bằng curl ngày 23/12/2026. B5 còn chờ giao diện desktop ở M7 nên
-chưa tích.
+A, B, C và D1, D3 đến D7 đã kiểm bằng curl đến 23/12/2026. B5 và D2 còn chờ giao
+diện desktop ở M7 nên chưa tích.
 
 ## A. Nền và tài khoản
 
@@ -33,13 +33,13 @@ chưa tích.
 
 ## D. Đơn tại quầy
 
-- [ ] **D1.** Chưa mở ca thì thanh toán trả 409 và không tạo Order.
+- [x] **D1.** Chưa mở ca thì thanh toán trả 409 và không tạo Order.
 - [ ] **D2.** Giỏ món nằm trên desktop; chưa bấm thanh toán thì chưa có Order.
-- [ ] **D3.** Đơn 2 Cà phê sữa và 1 Croissant bơ có tổng 115.000đ.
-- [ ] **D4.** Thanh toán CASH nhận 200.000đ: tiền thừa 85.000đ, có số hoá đơn.
-- [ ] **D5.** Bấm thanh toán hai lần không tạo hai Order.
-- [ ] **D6.** Đơn đã tạo không sửa, không huỷ, không hoàn tiền.
-- [ ] **D7.** Không còn endpoint khuyến mãi, dòng món sau khi tạo đơn hoặc công thức món.
+- [x] **D3.** Đơn 2 Cà phê sữa và 1 Croissant bơ có tổng 115.000đ.
+- [x] **D4.** Thanh toán CASH nhận 200.000đ: tiền thừa 85.000đ, có số hoá đơn.
+- [x] **D5.** Bấm thanh toán hai lần không tạo hai Order.
+- [x] **D6.** Đơn đã tạo không sửa, không huỷ, không hoàn tiền.
+- [x] **D7.** Không còn endpoint khuyến mãi, dòng món sau khi tạo đơn hoặc công thức món.
 
 ## E. Kho
 

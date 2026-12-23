@@ -155,9 +155,20 @@ Quy tắc:
 - Tổng tiền bằng tổng các dòng món. Không có bước giảm giá.
 - `CASH` cần `received_amount >= total_amount`.
 - `BANK_TRANSFER` không cần tiền thừa.
-- Trả 409 nếu người dùng không có ca OPEN.
+- Trả 409 nếu người dùng không có ca OPEN. Khoá dòng ca khi tạo đơn để đóng ca
+  đồng thời không bỏ sót đơn.
 - Mỗi lần POST thành công tạo đúng một Order. Không có đơn OPEN, huỷ hoặc hoàn tiền.
-- Response trả đơn đã lưu, gồm `invoice_number`, `total_amount`, `paid_at` và items.
+- Số hoá đơn dạng `INV-YYYYMMDD-000001`, tăng theo ngày Việt Nam.
+- `request_id` là tuỳ chọn, tối đa 64 ký tự. Client giữ một mã cho mỗi lần thanh
+  toán; gửi lại cùng mã nhận 200 kèm đúng đơn cũ, không tạo đơn thứ hai. Mã đã
+  thuộc người khác trả 409. Bỏ trống thì mỗi lần POST là một đơn mới.
+- Response trả đơn đã lưu, gồm `id`, `invoice_number`, `shift`, `username`,
+  `payment_method`, `received_amount`, `change_amount`, `payment_reference`,
+  `total_amount`, `paid_at` và `items`. Mỗi dòng gồm `id`, `menu_item`,
+  `item_name`, `unit_price`, `quantity`, `note`, `line_total`.
+- PATCH, PUT, DELETE trên đơn trả 405; không có route huỷ, hoàn tiền hay sửa dòng.
+- `GET /api/orders/` mới nhất trước; NHÂN VIÊN chỉ thấy đơn của mình và xem đơn
+  người khác trả 404.
 
 ## 7. Kho
 

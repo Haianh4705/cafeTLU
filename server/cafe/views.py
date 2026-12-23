@@ -6,7 +6,7 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import IntegrityError, connections, transaction
 from django.db.models import ProtectedError, Sum
 from django.utils import timezone
-from rest_framework import status, viewsets
+from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError as DRFValidationError
 from rest_framework.generics import get_object_or_404
@@ -22,11 +22,13 @@ from .serializers import (
     CloseShiftSerializer,
     MenuItemSerializer,
     OpenShiftSerializer,
+    OrderCreateSerializer,
+    OrderSerializer,
     RegisterSerializer,
     ShiftSerializer,
     UserSerializer,
 )
-from .models import Category, MenuItem, Order, Shift, User
+from .models import Category, MenuItem, Order, OrderItem, Shift, User
 
 
 class HealthView(APIView):
@@ -344,3 +346,105 @@ class ShiftViewSet(viewsets.ReadOnlyModelViewSet):
             shift.note = serializer.validated_data.get("note", "")
             shift.save()
         return Response(ShiftSerializer(shift).data)
+
+
+class OrderViewSet(
+    mixins.CreateModelMixin,
+    mixins.ListModelMixin,
+    mixins.RetrieveModelMixin,
+    viewsets.GenericViewSet,
+):
+    http_method_names = ["get", "post", "head", "options"]
+
+    def get_permissions(self):
+        return [IsAuthenticated()]
+
+    def get_queryset(self):
+        queryset = Order.objects.select_related("shift__user").prefetch_related(
+            "items"
+        )
+        if self.request.user.role == User.Role.STAFF:
+            queryset = queryset.filter(shift__user=self.request.user)
+        return queryset.order_by("-paid_at", "-id")
+
+    def get_serializer_class(self):
+        if self.action == "create":
+            return OrderCreateSerializer
+        return OrderSerializer
+
+    def create(self, request, *args, **kwargs):
+        serializer = OrderCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        request_id = data["request_id"]
+        for attempt in range(5):
+            try:
+                with transaction.atomic():
+                    if request_id is not None:
+                        existing = (
+                            Order.objects.select_related("shift")
+                            .filter(request_id=request_id)
+                            .first()
+                        )
+                        if existing is not None:
+                            if existing.shift.user_id != request.user.id:
+                                return Response(
+                                    {"detail": "Mã yêu cầu đã được dùng."},
+                                    status=status.HTTP_409_CONFLICT,
+                                )
+                            return Response(
+                                OrderSerializer(
+                                    self.get_queryset().get(pk=existing.pk)
+                                ).data
+                            )
+                    shift = (
+                        Shift.objects.select_for_update()
+                        .filter(user=request.user, status=Shift.Status.OPEN)
+                        .first()
+                    )
+                    if shift is None:
+                        return Response(
+                            {
+                                "detail": "Bạn chưa mở ca. Hãy mở ca trước khi thanh toán."
+                            },
+                            status=status.HTTP_409_CONFLICT,
+                        )
+                    now = timezone.now()
+                    prefix = f"INV-{timezone.localtime(now):%Y%m%d}-"
+                    latest = (
+                        Order.objects.filter(invoice_number__startswith=prefix)
+                        .order_by("-invoice_number")
+                        .values_list("invoice_number", flat=True)
+                        .first()
+                    )
+                    sequence = int(latest[len(prefix):]) + 1 if latest else 1
+                    order = Order.objects.create(
+                        shift=shift,
+                        invoice_number=f"{prefix}{sequence:06d}",
+                        payment_method=data["payment_method"],
+                        received_amount=data["received_amount"],
+                        change_amount=data["change_amount"],
+                        payment_reference=data["payment_reference"],
+                        total_amount=data["total_amount"],
+                        request_id=request_id,
+                    )
+                    for line in data["items"]:
+                        menu_item = line["menu_item"]
+                        OrderItem.objects.create(
+                            order=order,
+                            menu_item=menu_item,
+                            item_name=menu_item.name,
+                            unit_price=menu_item.price,
+                            quantity=line["quantity"],
+                            note=line["note"],
+                        )
+            except IntegrityError:
+                if attempt == 4:
+                    raise
+                continue
+            order = self.get_queryset().get(pk=order.pk)
+            return Response(
+                OrderSerializer(order).data,
+                status=status.HTTP_201_CREATED,
+            )
+

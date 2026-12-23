@@ -123,6 +123,7 @@ class Order(models.Model):
     payment_reference = models.CharField(max_length=100, blank=True)
     total_amount = models.DecimalField(max_digits=10, decimal_places=2)
     paid_at = models.DateTimeField(auto_now_add=True)
+    request_id = models.CharField(max_length=64, unique=True, null=True, blank=True)
 
     class Meta:
         ordering = ["-paid_at"]

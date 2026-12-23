@@ -14,7 +14,7 @@ commit, kèm bốn quyết định sản phẩm và ba gói sửa A, B, C sau r�
 - Repo Git có commit nền `2e9f535`.
 - `server/` đã cấu hình MySQL, health API và app `cafe`.
 - `desktop/` và `packaging/` chưa có mã nguồn.
-- Test tự động cho M1 đến M3 chạy bằng `manage.py test cafe`, 67 test.
+- Test tự động cho M1 đến M4 chạy bằng `manage.py test cafe`, 96 test.
 - MySQL đã nạp bảng múi giờ (`mysql_tzinfo_to_sql`), `CONVERT_TZ` chạy đúng.
 - Repo đẩy lên GitHub `Haianh4705/cafeTLU` ở nhánh `v2.1-rewrite`.
 
@@ -35,7 +35,7 @@ commit, kèm bốn quyết định sản phẩm và ba gói sửa A, B, C sau r�
 | M1 | Hoàn tất | User, token, tự đăng ký, duyệt và quyền đã chạy. |
 | M2 | Hoàn tất | Loại món và món, tìm kiếm, lọc, ngừng bán; có `seed_data`. |
 | M3 | Hoàn tất | Mở ca, đóng ca, chốt tiền mặt, chặn hai ca OPEN. |
-| M4 | Chưa bắt đầu | |
+| M4 | Hoàn tất | Tạo đơn đã thanh toán, số hoá đơn, chống bấm đôi, phân quyền xem đơn. |
 | M5 | Chưa bắt đầu | |
 | M6 | Chưa bắt đầu | |
 | M7 | Chưa bắt đầu | |
@@ -74,7 +74,17 @@ commit, kèm bốn quyết định sản phẩm và ba gói sửa A, B, C sau r�
 - Đóng ca đã đóng trả 409; tiền đóng âm trả 400 và ca vẫn OPEN.
 - `GET /api/shifts/` chỉ cho QUẢN LÝ và ADMIN, lọc được theo `status` và `user`.
 
-Bước tiếp theo là M4. Đơn tại quầy và thanh toán.
+## Kết quả M4
+
+- `POST /api/orders/` chỉ khi có ca OPEN; không có ca trả 409 và không tạo đơn.
+- Giá lấy từ `MenuItem` lúc bán, chụp `item_name` và `unit_price` vào `OrderItem`.
+- 2 Cà phê sữa và 1 Croissant bơ ra 115.000, CASH nhận 200.000 trả thừa 85.000.
+- Số hoá đơn `INV-YYYYMMDD-000001` tăng theo ngày Việt Nam.
+- `request_id` tuỳ chọn chống bấm đôi: gửi lại nhận 200 cùng đơn cũ, không tạo thêm.
+- Đơn CASH được cộng vào `expected_cash` khi đóng ca; chuyển khoản thì không.
+- NHÂN VIÊN chỉ thấy đơn của mình; PATCH, PUT, DELETE trả 405.
+
+Bước tiếp theo là M5. Kho và nhật ký.
 
 ## Nhật ký
 
@@ -98,3 +108,5 @@ Bước tiếp theo là M4. Đơn tại quầy và thanh toán.
 - 23/12/2026. Sửa theo gói C: nạp bảng múi giờ MySQL, `DEBUG` mặc định `False`,
   thiếu `.env` báo `ImproperlyConfigured` nêu tên biến, sai đăng nhập 5 lần thì
   khoá 5 phút trả 429. Tổng 67 test xanh.
+- 23/12/2026. Hoàn tất M4. API đơn tại quầy, 29 test mới, tổng 96 test xanh, tích
+  D1 và D3-D7. Thêm `Order.request_id` qua migration 0005.
