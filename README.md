@@ -87,6 +87,10 @@ Tab theo vai trò: `staff` chỉ thấy Bán hàng và Lịch sử đơn; `manag
 Thực đơn, Kho, Báo cáo, Nhật ký; `admin` thấy thêm Tài khoản. Báo cáo có biểu đồ
 doanh thu theo ngày và xuất Excel; Kho có điều chỉnh tồn kèm lý do và lịch sử.
 
+Giao diện dùng theme `gruvbox-light` nền ấm để đỡ chói. Trong giỏ món, chọn một
+dòng rồi dùng bốn nút `-5`, `-1`, `+1`, `+5` để đổi số lượng nhanh; giảm xuống dưới
+1 thì dòng bị xoá khỏi giỏ.
+
 ## Kiểm thử
 
 ```bash

@@ -12,6 +12,7 @@ from users_view import UsersView
 from api_client import ApiClient, ApiError
 
 APP_TITLE = "CafeTLU"
+THEME_NAME = "gruvbox-light"
 ROLE_LABELS = {
     "ADMIN": "ADMIN",
     "MANAGER": "QUẢN LÝ",
@@ -49,7 +50,7 @@ def _valid_opening_cash(raw):
 
 class CafeApp(ttk.Window):
     def __init__(self, base_url=None):
-        super().__init__(title=APP_TITLE, themename="flatly", size=(1160, 720))
+        super().__init__(title=APP_TITLE, themename=THEME_NAME, size=(1160, 720))
         self.minsize(1000, 640)
         self.client = ApiClient() if base_url is None else ApiClient(base_url)
         self.screen = None

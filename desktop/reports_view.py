@@ -560,7 +560,11 @@ class ReportsView(ttkb.Frame):
         if values:
             positions = list(range(len(values)))
             dates = [str(row.get("date") or "") for row in self.daily]
-            axes.bar(positions, values, color="#2c7fb8")
+            try:
+                bar_color = self.winfo_toplevel().style.colors.secondary
+            except Exception:
+                bar_color = "#ab4a0b"
+            axes.bar(positions, values, color=bar_color)
             axes.set_xticks(positions)
             axes.set_xticklabels(
                 [_short_date(value) for value in dates],

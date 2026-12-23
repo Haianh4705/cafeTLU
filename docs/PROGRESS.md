@@ -182,3 +182,7 @@ Bước tiếp theo là chạy M8.8 trên máy Windows rồi hoàn thiện báo 
 - 23/12/2026. Hoàn tất M7. Desktop lõi Tkinter, 52 unittest desktop, kiểm luồng thật
   với backend, tích B5, D2, G5, G6 và mục M7.
 - 23/12/2026. Hoàn tất M8 phần macOS: năm tab mới theo vai trò, 79 test mới, tổng 131 test desktop; tạo bộ tệp đóng gói Windows; kiểm spec bản macOS; tích E4, F5, G4.
+- 23/12/2026. Đổi giao diện desktop sang theme ấm `gruvbox-light` (nền #f2ede9,
+  chữ #3c3836) và biểu đồ báo cáo dùng màu nhấn của theme; thay hai nút Tăng/Giảm
+  bằng bốn nút `-5`, `-1`, `+1`, `+5` trong giỏ món, có test biên dưới và biên 999.
+  Tổng 138 test desktop xanh.

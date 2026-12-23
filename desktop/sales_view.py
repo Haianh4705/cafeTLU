@@ -151,20 +151,38 @@ class SalesView(ttkb.Frame):
 
         cart_actions = ttkb.Frame(cart_box)
         cart_actions.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(8, 0))
-        ttkb.Button(
+        self.decrease_five_button = ttkb.Button(
             cart_actions,
-            text="Tăng",
+            text="-5",
             bootstyle="secondary",
-            width=7,
-            command=self._increase_selected,
-        ).pack(side="left", padx=(0, 6))
-        ttkb.Button(
+            width=3,
+            command=lambda: self._change_selected_quantity(-5),
+        )
+        self.decrease_five_button.pack(side="left", padx=(0, 4))
+        self.decrease_one_button = ttkb.Button(
             cart_actions,
-            text="Giảm",
+            text="-1",
             bootstyle="secondary",
-            width=7,
-            command=self._decrease_selected,
-        ).pack(side="left", padx=(0, 6))
+            width=3,
+            command=lambda: self._change_selected_quantity(-1),
+        )
+        self.decrease_one_button.pack(side="left", padx=(0, 4))
+        self.increase_one_button = ttkb.Button(
+            cart_actions,
+            text="+1",
+            bootstyle="secondary",
+            width=3,
+            command=lambda: self._change_selected_quantity(1),
+        )
+        self.increase_one_button.pack(side="left", padx=(0, 4))
+        self.increase_five_button = ttkb.Button(
+            cart_actions,
+            text="+5",
+            bootstyle="secondary",
+            width=3,
+            command=lambda: self._change_selected_quantity(5),
+        )
+        self.increase_five_button.pack(side="left", padx=(0, 6))
         ttkb.Button(
             cart_actions,
             text="Xóa dòng",
@@ -389,12 +407,6 @@ class SalesView(ttkb.Frame):
     def _on_note_enter(self, _event=None):
         self._apply_note_selected()
         return "break"
-
-    def _increase_selected(self):
-        self._change_selected_quantity(1)
-
-    def _decrease_selected(self):
-        self._change_selected_quantity(-1)
 
     def _change_selected_quantity(self, delta):
         index, line = self._selected_line()
