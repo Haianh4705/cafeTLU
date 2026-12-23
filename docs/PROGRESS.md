@@ -1,7 +1,7 @@
 # Tiến độ và trạng thái dự án
 
-Cập nhật: 23/12/2026. Kiến trúc 2.1 đã được áp dụng. M0 và M1 đã triển khai,
-chưa commit.
+Cập nhật: 23/12/2026. Kiến trúc 2.1 đã được áp dụng. M0, M1 và M2 đã triển khai
+và commit. M1 ở `370d1c8`.
 
 ## Môi trường hiện tại
 
@@ -30,7 +30,7 @@ chưa commit.
 |---|---|---|
 | M0 | Hoàn tất | Health API trả `database: ok`; `manage.py check` sạch. |
 | M1 | Hoàn tất | User, token, tự đăng ký, duyệt và quyền đã chạy. |
-| M2 | Chưa bắt đầu | |
+| M2 | Hoàn tất | Loại món và món, tìm kiếm, lọc, ngừng bán; có `seed_data`. |
 | M3 | Chưa bắt đầu | |
 | M4 | Chưa bắt đầu | |
 | M5 | Chưa bắt đầu | |
@@ -47,9 +47,25 @@ chưa commit.
 - Refresh token làm token cũ trả 401.
 - Không khoá được ADMIN cuối cùng.
 
-Bước tiếp theo là M2. Thực đơn và loại món.
+## Kết quả M2
+
+- `GET /api/categories/` và `GET /api/items/` cho mọi tài khoản đã đăng nhập.
+- STAFF chỉ thấy món `is_active=true`; xem món đã ngừng bán trả 404.
+- STAFF ghi loại hoặc món trả 403.
+- QUẢN LÝ thêm, sửa giá, ngừng bán và bán lại món.
+- `DELETE /api/items/{id}/` chỉ đặt `is_active=false`, không xoá dòng.
+- Xoá loại còn món trả 400; xoá loại rỗng trả 204.
+- Lọc `q`, `category`, `price_min`, `price_max`, `is_active` và `ordering` chạy
+  đúng, sắp xếp ổn định theo `name` rồi `id`.
+- Tham số giá sai kiểu hoặc `nan` bị bỏ qua, không trả 500.
+- `python manage.py seed_data` tạo 4 loại và 8 món, chạy lại không nhân đôi.
+- Không còn route khuyến mãi hay bàn; `/api/promotions/` và `/api/tables/` trả 404.
+
+Bước tiếp theo là M3. Ca làm việc và chốt tiền mặt.
 
 ## Nhật ký
 
 - 23/12/2026. Hoàn tất M0.3 và M1. Backend chạy MySQL, health API, xác thực và
   quản lý tài khoản.
+- 23/12/2026. Hoàn tất M2. API thực đơn, phân quyền theo vai trò và lệnh
+  `seed_data` idempotent.

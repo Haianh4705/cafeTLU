@@ -68,6 +68,11 @@ khoá hoặc hạ vai trò ADMIN đang hoạt động cuối cùng.
 Tham số `/items/`: `q`, `category`, `price_min`, `price_max`, `is_active`,
 `ordering`.
 
+`DELETE /api/items/{id}/` là ngừng bán, chỉ đặt `is_active=false` và luôn trả 204
+vì món có thể đã nằm trong đơn cũ. `DELETE /api/categories/{id}/` trả 400 khi loại
+còn món. STAFF xem món đã ngừng bán nhận 404. Tham số giá sai kiểu hoặc không hữu
+hạn bị bỏ qua.
+
 ```json
 {
   "category": 1,

@@ -1,8 +1,9 @@
 from django.contrib.auth.password_validation import validate_password
 from rest_framework import serializers
 from rest_framework.authtoken.models import Token
+from rest_framework.validators import UniqueValidator
 
-from .models import User
+from .models import Category, MenuItem, User
 
 
 class UserSerializer(serializers.ModelSerializer):
@@ -92,3 +93,50 @@ class AdminUserSerializer(serializers.ModelSerializer):
         if password or not next_active:
             Token.objects.filter(user=instance).delete()
         return instance
+
+
+class CategorySerializer(serializers.ModelSerializer):
+    name = serializers.CharField(
+        max_length=80,
+        validators=[
+            UniqueValidator(
+                queryset=Category.objects.all(),
+                message="Loại này đã tồn tại.",
+            )
+        ],
+    )
+
+    class Meta:
+        model = Category
+        fields = ["id", "name", "description", "is_active"]
+
+
+class MenuItemSerializer(serializers.ModelSerializer):
+    category_name = serializers.ReadOnlyField(source="category.name")
+    name = serializers.CharField(
+        max_length=120,
+        validators=[
+            UniqueValidator(
+                queryset=MenuItem.objects.all(),
+                message="Món này đã tồn tại.",
+            )
+        ],
+    )
+
+    class Meta:
+        model = MenuItem
+        fields = [
+            "id",
+            "category",
+            "category_name",
+            "name",
+            "price",
+            "unit",
+            "description",
+            "is_active",
+        ]
+
+    def validate_price(self, value):
+        if value <= 0:
+            raise serializers.ValidationError("Giá phải lớn hơn 0.")
+        return value

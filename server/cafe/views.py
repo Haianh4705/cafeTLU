@@ -1,4 +1,7 @@
+from decimal import Decimal, InvalidOperation
+
 from django.db import connections
+from django.db.models import ProtectedError
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -6,13 +9,15 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.authtoken.models import Token
 
-from .permissions import IsAdmin
+from .permissions import IsAdmin, IsManagerOrAdmin
 from .serializers import (
     AdminUserSerializer,
+    CategorySerializer,
+    MenuItemSerializer,
     RegisterSerializer,
     UserSerializer,
 )
-from .models import User
+from .models import Category, MenuItem, User
 
 
 class HealthView(APIView):
@@ -99,3 +104,79 @@ class UserViewSet(viewsets.ModelViewSet):
         user.save(update_fields=["password"])
         Token.objects.filter(user=user).delete()
         return Response({"detail": "Đã đặt lại mật khẩu."})
+
+
+def parse_decimal(value):
+    if not value:
+        return None
+    try:
+        number = Decimal(value)
+    except InvalidOperation:
+        return None
+    return number if number.is_finite() else None
+
+
+class CategoryViewSet(viewsets.ModelViewSet):
+    queryset = Category.objects.all()
+    serializer_class = CategorySerializer
+
+    def get_permissions(self):
+        if self.action in {"create", "update", "partial_update", "destroy"}:
+            return [IsManagerOrAdmin()]
+        return [IsAuthenticated()]
+
+    def destroy(self, request, *args, **kwargs):
+        category = self.get_object()
+        try:
+            category.delete()
+        except ProtectedError:
+            return Response(
+                {"detail": "Không xoá được loại còn món."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class MenuItemViewSet(viewsets.ModelViewSet):
+    serializer_class = MenuItemSerializer
+
+    def get_permissions(self):
+        if self.action in {"create", "update", "partial_update", "destroy"}:
+            return [IsManagerOrAdmin()]
+        return [IsAuthenticated()]
+
+    def get_queryset(self):
+        queryset = MenuItem.objects.select_related("category")
+        if self.request.user.role == User.Role.STAFF:
+            queryset = queryset.filter(is_active=True)
+        params = self.request.query_params
+        q = (params.get("q") or "").strip()
+        if q:
+            queryset = queryset.filter(name__icontains=q)
+        category = params.get("category")
+        if category:
+            try:
+                queryset = queryset.filter(category_id=int(category))
+            except ValueError:
+                pass
+        price_min = parse_decimal(params.get("price_min"))
+        if price_min is not None:
+            queryset = queryset.filter(price__gte=price_min)
+        price_max = parse_decimal(params.get("price_max"))
+        if price_max is not None:
+            queryset = queryset.filter(price__lte=price_max)
+        is_active = params.get("is_active")
+        if is_active in {"true", "1"}:
+            queryset = queryset.filter(is_active=True)
+        elif is_active in {"false", "0"}:
+            queryset = queryset.filter(is_active=False)
+        ordering = params.get("ordering") or "name"
+        if ordering not in {"name", "-name", "price", "-price"}:
+            ordering = "name"
+        return queryset.order_by(ordering, "id")
+
+    def destroy(self, request, *args, **kwargs):
+        item = self.get_object()
+        item.is_active = False
+        item.save(update_fields=["is_active"])
+        return Response(status=status.HTTP_204_NO_CONTENT)
