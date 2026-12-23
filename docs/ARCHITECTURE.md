@@ -54,6 +54,9 @@ backups/      dữ liệu làm việc, không đóng gói
   món chỉ trong RAM. Mỗi lần thanh toán giữ một `request_id` và khoá nút gửi.
 - Hộp thoại đăng ký trên desktop tạo tài khoản chờ duyệt; mở ca bắt buộc trước khi
   vào tab Bán hàng.
+- Giao diện dùng theme riêng `cafetlu-warm` khai báo trong `desktop/warm_theme.py`,
+  đăng ký bằng `Style.register_theme` vì ttkbootstrap chỉ cho một root mỗi tiến
+  trình; `main.py` gọi `warm_theme.install(self.style)` ngay sau khi tạo cửa sổ.
 - Desktop M8 thêm `menu_view.py`, `stock_view.py`, `reports_view.py` (bảng và biểu
   đồ matplotlib nhúng Tk, xuất Excel qua `ApiClient.download`), `audit_view.py`,
   `users_view.py`. `main.py` dựng tab theo `TAB_LAYOUT`: STAFF hai tab, MANAGER

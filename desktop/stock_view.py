@@ -115,7 +115,7 @@ class StockView(ttkb.Frame):
         ):
             self.ingredients_tree.heading(column, text=heading)
             self.ingredients_tree.column(column, width=width, minwidth=40, anchor=anchor)
-        self.ingredients_tree.tag_configure("danger", foreground="#c0392b")
+        self.ingredients_tree.tag_configure("danger", foreground="#A33A31")
         self.ingredients_tree.grid(row=0, column=0, sticky="nsew")
         self.ingredients_scroll = ttkb.Scrollbar(
             ingredients_frame, orient="vertical", command=self.ingredients_tree.yview

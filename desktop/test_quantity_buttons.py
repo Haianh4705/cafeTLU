@@ -9,6 +9,7 @@ if DESKTOP not in sys.path:
 import ttkbootstrap as ttkb
 
 import main
+import warm_theme
 from sales_view import SalesView
 
 
@@ -29,7 +30,8 @@ class FakeClient:
 
 class QuantityButtonTests(unittest.TestCase):
     def setUp(self):
-        self.root = ttkb.Window(themename=main.THEME_NAME)
+        self.root = ttkb.Window(themename="flatly")
+        warm_theme.install(self.root.style)
         self.root.withdraw()
         self.view = SalesView(self.root, FakeClient())
         self.view.add_item("1")
@@ -91,14 +93,15 @@ class QuantityButtonTests(unittest.TestCase):
 
 class WarmThemeTests(unittest.TestCase):
     def test_main_uses_warm_theme_constant(self):
-        self.assertEqual(main.THEME_NAME, "gruvbox-light")
+        self.assertEqual(main.THEME_NAME, warm_theme.THEME_NAME)
 
     def test_window_uses_warm_theme(self):
-        root = ttkb.Window(themename=main.THEME_NAME)
+        root = ttkb.Window(themename="flatly")
+        warm_theme.install(root.style)
         root.withdraw()
         try:
-            self.assertEqual(root.style.theme.name, "gruvbox-light")
-            self.assertEqual(root.style.colors.bg.lower(), "#f2ede9")
+            self.assertEqual(root.style.theme.name, warm_theme.THEME_NAME)
+            self.assertEqual(root.style.colors.bg.lower(), "#fbf4ea")
         finally:
             root.destroy()
 
