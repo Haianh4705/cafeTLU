@@ -1,7 +1,8 @@
 # CafeTLU 2.1
 
 Ứng dụng quản lý quán cà phê cho đề tài BTL Python. Backend là Django REST
-Framework dùng MySQL. Desktop Tkinter nằm ở M7 và chưa có mã trong giai đoạn này.
+Framework dùng MySQL. Desktop Tkinter M7 nằm trong `desktop/`, gồm đăng nhập, mở ca,
+bán hàng, lịch sử đơn và hoá đơn PDF.
 
 ## Yêu cầu
 
@@ -70,6 +71,17 @@ Kiểm tra nhanh:
 curl http://127.0.0.1:8000/api/health/
 ```
 
+## Chạy desktop
+
+Cần backend đang chạy ở `127.0.0.1:8000`. Mở cửa sổ desktop:
+
+```bash
+.venv/bin/python desktop/main.py
+```
+
+Đăng nhập bằng `staff`, mở ca, chọn món và thanh toán. Hoá đơn PDF xuất từ tab
+Lịch sử đơn. Token và giỏ món chỉ nằm trong RAM, đóng app là mất.
+
 ## Kiểm thử
 
 ```bash
@@ -77,7 +89,14 @@ cd server
 ../.venv/bin/python manage.py test cafe --noinput
 ```
 
-Bộ test dùng database `test_cafe_tlu`. Không chạy lệnh này khi backend đang phục vụ
+Bộ test backend dùng database `test_cafe_tlu`.
+
+Test desktop:
+
+```bash
+.venv/bin/python -m unittest discover -s desktop -p "test_*.py"
+```
+ Không chạy lệnh này khi backend đang phục vụ
 một buổi demo từ cùng database test. Kiểm thử thủ công theo
 [docs/TEST_CHECKLIST.md](docs/TEST_CHECKLIST.md).
 

@@ -49,6 +49,11 @@ backups/      dữ liệu làm việc, không đóng gói
   phương thức, tiền nhận, tiền thừa và tham chiếu. Lệch một trường là 409.
 - Ô tên món và tên loại trong Excel bị ép kiểu chuỗi để không thành công thức.
 - Loại món, món và nguyên liệu không nhận PUT, chỉ POST, PATCH, DELETE.
+- Desktop M7 gồm `api_client.py`, `main.py`, `cart.py`, `sales_view.py`,
+  `invoice_pdf.py`; font DejaVuSans nằm trong `desktop/assets/fonts`. Token và giỏ
+  món chỉ trong RAM. Mỗi lần thanh toán giữ một `request_id` và khoá nút gửi.
+- Hộp thoại đăng ký trên desktop tạo tài khoản chờ duyệt; mở ca bắt buộc trước khi
+  vào tab Bán hàng.
 - `Shift.expected_cash` và `cash_difference` dùng `Decimal(14,2)` cho tổng tiền;
   các khoản tiền lẻ khác dùng `Decimal(10,2)`.
 - Một ca OPEN mỗi người là ràng buộc DB qua cột sinh `open_user` và unique index.

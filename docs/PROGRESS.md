@@ -1,7 +1,7 @@
 # Tiến độ và trạng thái dự án
 
-Cập nhật: 23/12/2026. Kiến trúc 2.1 đã được áp dụng. M0 đến M3 đã triển khai và
-commit, kèm bốn quyết định sản phẩm và ba gói sửa A, B, C sau rà soát.
+Cập nhật: 23/12/2026. Kiến trúc 2.1 đã được áp dụng. M0 đến M7 đã triển khai và
+commit, kèm các gói sửa sau rà soát.
 
 ## Môi trường hiện tại
 
@@ -13,8 +13,9 @@ commit, kèm bốn quyết định sản phẩm và ba gói sửa A, B, C sau r�
 - `.env` và `.env.example` đã đổi sang `DB_NAME=cafe_tlu`.
 - Repo Git có commit nền `2e9f535`.
 - `server/` đã cấu hình MySQL, health API và app `cafe`.
-- `desktop/` và `packaging/` chưa có mã nguồn.
-- Test tự động cho M1 đến M6 chạy bằng `manage.py test cafe`, 155 test.
+- `desktop/` đã có mã nguồn M7; `packaging/` chưa có mã nguồn.
+- Test tự động backend M1 đến M6 chạy bằng `manage.py test cafe`, 155 test.
+- Test desktop M7 chạy bằng `python -m unittest discover -s desktop -p "test_*.py"`, 52 test.
 - MySQL đã nạp bảng múi giờ (`mysql_tzinfo_to_sql`), `CONVERT_TZ` chạy đúng.
 - Repo đẩy lên GitHub `Haianh4705/cafeTLU` ở nhánh `v2.1-rewrite`.
 
@@ -38,7 +39,7 @@ commit, kèm bốn quyết định sản phẩm và ba gói sửa A, B, C sau r�
 | M4 | Hoàn tất | Tạo đơn đã thanh toán, số hoá đơn, chống bấm đôi, phân quyền xem đơn. |
 | M5 | Hoàn tất | Nguyên liệu, điều chỉnh tồn, lịch sử kho, nhật ký thao tác. |
 | M6 | Hoàn tất | Báo cáo doanh thu, theo ngày, top món, theo loại, xuất Excel. |
-| M7 | Chưa bắt đầu | |
+| M7 | Hoàn tất | Desktop lõi: đăng nhập, mở ca, bán hàng, lịch sử, PDF. |
 | M8 | Chưa bắt đầu | |
 
 ## Kết quả M1
@@ -109,7 +110,23 @@ commit, kèm bốn quyết định sản phẩm và ba gói sửa A, B, C sau r�
   bốn trang khớp số liệu API, không có mục giảm giá.
 - `limit` của top món phải từ 1 đến 100, sai trả 400; ngày sai trả 400.
 
-Bước tiếp theo là M7. Desktop lõi.
+## Kết quả M7
+
+- `desktop/api_client.py` gọi API bằng requests, token chỉ trong RAM, lỗi trả về
+  `ApiError` tiếng Việt.
+- `desktop/main.py` có đăng nhập, đăng ký chờ duyệt, mở ca và hai tab Bán hàng,
+  Lịch sử đơn.
+- `desktop/cart.py` giữ giỏ món trong RAM, `desktop/sales_view.py` khoá nút khi
+  đang gửi, giữ một `request_id` cho mỗi lần thanh toán.
+- `desktop/invoice_pdf.py` xuất hoá đơn A4 bằng ReportLab với DejaVuSans đóng gói
+  trong `desktop/assets/fonts`.
+- Chạy app Tkinter thật với backend thật: đăng nhập staff, mở ca 100.000, giỏ 2 Cà
+  phê sữa và 1 Croissant bơ tổng 115.000, CASH nhận 200.000 báo tiền thừa 85.000,
+  giỏ trống, lịch sử có hoá đơn mới, PDF mở đủ dấu tiếng Việt, đăng xuất xoá token,
+  đóng app làm mất giỏ.
+- 52 unittest desktop xanh; DB dọn về nền sau khi thử.
+
+Bước tiếp theo là M8. Các tab còn lại và đóng gói Windows.
 
 ## Nhật ký
 
@@ -142,3 +159,5 @@ Bước tiếp theo là M7. Desktop lõi.
 - 23/12/2026. Rà soát toàn bộ mã, sửa G1 đến G5: khoá đăng nhập theo tài khoản,
   `request_id` khác nội dung trả 409, ô tên trong Excel ép kiểu chuỗi, bỏ PUT trên
   loại, món, nguyên liệu, bộ lọc ca sai trả 400. Thêm README, tích G3, điền bảng H. Tổng 155 test xanh.
+- 23/12/2026. Hoàn tất M7. Desktop lõi Tkinter, 52 unittest desktop, kiểm luồng thật
+  với backend, tích B5, D2, G5, G6 và mục M7.
