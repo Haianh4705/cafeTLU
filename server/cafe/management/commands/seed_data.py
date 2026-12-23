@@ -51,10 +51,7 @@ class Command(BaseCommand):
         category_updated = 0
         categories = {}
         for name in CATEGORIES:
-            category, created = Category.objects.update_or_create(
-                name=name,
-                defaults={"is_active": True},
-            )
+            category, created = Category.objects.update_or_create(name=name)
             categories[name] = category
             if created:
                 category_created += 1

@@ -197,5 +197,18 @@ class MenuTests(TestCase):
         self.assertEqual(response.status_code, 204)
         self.assertFalse(Category.objects.filter(pk=empty.id).exists())
 
+    def test_category_has_no_active_flag(self):
+        response = self.manager.get("/api/categories/")
+        self.assertEqual(response.status_code, 200)
+        for category in response.data:
+            self.assertNotIn("is_active", category)
+        created = self.manager.post(
+            "/api/categories/",
+            {"name": "Bánh mặn", "is_active": False},
+            format="json",
+        )
+        self.assertEqual(created.status_code, 201)
+        self.assertNotIn("is_active", created.data)
+
     def test_list_requires_authentication(self):
         self.assertEqual(APIClient().get("/api/items/").status_code, 401)

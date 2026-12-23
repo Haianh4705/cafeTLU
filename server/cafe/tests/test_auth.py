@@ -1,7 +1,7 @@
 from django.test import TestCase
 from rest_framework.test import APIClient
 
-from cafe.models import User
+from cafe.models import Shift, User
 
 PASSWORD = "MatKhau123"
 
@@ -169,6 +169,77 @@ class UserAdminTests(TestCase):
         )
         self.assertEqual(login.status_code, 200)
         self.assertTrue(login.data["token"])
+
+
+
+class UserDeleteTests(TestCase):
+    def setUp(self):
+        self.admin = User.objects.create_user(
+            username="admin",
+            password=PASSWORD,
+            role=User.Role.ADMIN,
+        )
+        self.other_admin = User.objects.create_user(
+            username="admin2",
+            password=PASSWORD,
+            role=User.Role.ADMIN,
+        )
+        self.staff = User.objects.create_user(
+            username="nhanvien",
+            password=PASSWORD,
+            role=User.Role.STAFF,
+        )
+        self.manager = User.objects.create_user(
+            username="quanly",
+            password=PASSWORD,
+            role=User.Role.MANAGER,
+        )
+        self.client = APIClient()
+        token = self.client.post(
+            "/api/auth/login/",
+            {"username": "admin", "password": PASSWORD},
+            format="json",
+        ).data["token"]
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {token}")
+
+    def test_admin_deletes_account_without_shifts(self):
+        response = self.client.delete(f"/api/users/{self.staff.id}/")
+        self.assertEqual(response.status_code, 204)
+        self.assertFalse(User.objects.filter(pk=self.staff.id).exists())
+        login = APIClient().post(
+            "/api/auth/login/",
+            {"username": "nhanvien", "password": PASSWORD},
+            format="json",
+        )
+        self.assertEqual(login.status_code, 401)
+
+    def test_cannot_delete_account_with_a_shift(self):
+        Shift.objects.create(user=self.staff, status=Shift.Status.CLOSED)
+        response = self.client.delete(f"/api/users/{self.staff.id}/")
+        self.assertEqual(response.status_code, 409)
+        self.assertTrue(User.objects.filter(pk=self.staff.id).exists())
+
+    def test_cannot_delete_admin(self):
+        response = self.client.delete(f"/api/users/{self.other_admin.id}/")
+        self.assertEqual(response.status_code, 409)
+        self.assertTrue(User.objects.filter(pk=self.other_admin.id).exists())
+
+    def test_manager_or_staff_cannot_delete_users(self):
+        for username in ("quanly", "nhanvien"):
+            client = APIClient()
+            token = client.post(
+                "/api/auth/login/",
+                {"username": username, "password": PASSWORD},
+                format="json",
+            ).data["token"]
+            client.credentials(HTTP_AUTHORIZATION=f"Token {token}")
+            self.assertEqual(
+                client.delete(f"/api/users/{self.other_admin.id}/").status_code,
+                403,
+            )
+
+    def test_unknown_user_is_not_found(self):
+        self.assertEqual(self.client.delete("/api/users/999999/").status_code, 404)
 
 
 class RefreshTests(TestCase):

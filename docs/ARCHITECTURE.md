@@ -23,6 +23,12 @@ backups/      dữ liệu làm việc, không đóng gói
 - Giỏ món chỉ nằm trong RAM desktop.
 - Kho chỉ điều chỉnh thủ công, không tự trừ khi bán.
 - Không có bàn, khuyến mãi, huỷ đơn, hoàn tiền, đơn nháp hoặc công thức món.
+- Loại món chỉ gồm tên và mô tả. Trạng thái bán duy nhất nằm ở món.
+- `Shift` không có cột người đóng ca. Ai đóng ca ghi ở `AuditLog` từ M5.
+- ADMIN xoá được tài khoản không phải ADMIN và chưa từng có ca; người đã có ca chỉ
+  khoá bằng `is_active=false`.
+- Mỗi tài khoản một token, dùng chung giữa các lần đăng nhập. Desktop không gọi
+  `/api/auth/refresh/`; gặp 401 thì quay về màn hình đăng nhập.
 
 ## Thứ tự triển khai
 

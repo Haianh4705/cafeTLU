@@ -94,7 +94,17 @@ class UserViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAdmin]
     queryset = User.objects.all().order_by("username")
     serializer_class = AdminUserSerializer
-    http_method_names = ["get", "post", "patch", "head", "options"]
+    http_method_names = ["get", "post", "patch", "delete", "head", "options"]
+
+    def destroy(self, request, *args, **kwargs):
+        user = self.get_object()
+        if user.role == User.Role.ADMIN or user.shifts.exists():
+            return Response(
+                {"detail": "Không xoá được tài khoản ADMIN hoặc tài khoản đã có ca."},
+                status=status.HTTP_409_CONFLICT,
+            )
+        user.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
     @action(detail=True, methods=["post"], url_path="reset-password")
     def reset_password(self, request, pk=None):

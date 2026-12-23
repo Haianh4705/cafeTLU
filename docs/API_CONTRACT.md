@@ -47,10 +47,17 @@ Chỉ ADMIN.
 | GET | `/users/` | Danh sách tài khoản. |
 | POST | `/users/` | Tạo tài khoản trực tiếp. |
 | GET, PATCH | `/users/{id}/` | Xem hoặc sửa hồ sơ, vai trò, `is_active`. |
+| DELETE | `/users/{id}/` | Xoá tài khoản không phải ADMIN và chưa từng có ca. |
 | POST | `/users/{id}/reset-password/` | Đặt mật khẩu mới. |
 
 Duyệt tài khoản bằng `PATCH /api/users/{id}/` với `{"is_active": true}`. Không được
 khoá hoặc hạ vai trò ADMIN đang hoạt động cuối cùng.
+
+Xoá tài khoản trả 204 kèm xoá token, giải phóng tên đăng nhập. Tài khoản ADMIN hoặc
+tài khoản đã có ca trả 409; người đã nghỉ chỉ nên khoá bằng `is_active=false`.
+Hai quyết định đã chốt: không có cột `closed_by` trên ca, ai đóng ca tra ở
+`/api/audit-logs/` từ M5; mỗi tài khoản một token dùng chung, desktop không cần gọi
+`/api/auth/refresh/`.
 
 ## 4. Thực đơn
 
@@ -64,6 +71,9 @@ khoá hoặc hạ vai trò ADMIN đang hoạt động cuối cùng.
 | POST | `/items/` | QUẢN LÝ, ADMIN | Thêm món. |
 | GET, PATCH | `/items/{id}/` | GET đã đăng nhập; PATCH QUẢN LÝ, ADMIN | Xem hoặc sửa món. |
 | DELETE | `/items/{id}/` | QUẢN LÝ, ADMIN | Ngừng bán món. |
+
+Loại chỉ có `id`, `name`, `description`, không có trạng thái bán. Trạng thái bán
+nằm ở từng món qua `MenuItem.is_active`.
 
 Tham số `/items/`: `q`, `category`, `price_min`, `price_max`, `is_active`,
 `ordering`.

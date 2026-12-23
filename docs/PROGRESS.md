@@ -1,7 +1,7 @@
 # Tiến độ và trạng thái dự án
 
 Cập nhật: 23/12/2026. Kiến trúc 2.1 đã được áp dụng. M0 đến M3 đã triển khai và
-commit.
+commit, kèm bốn quyết định sản phẩm sau rà soát.
 
 ## Môi trường hiện tại
 
@@ -14,7 +14,7 @@ commit.
 - Repo Git có commit nền `2e9f535`.
 - `server/` đã cấu hình MySQL, health API và app `cafe`.
 - `desktop/` và `packaging/` chưa có mã nguồn.
-- Test tự động cho M1 đến M3 chạy bằng `manage.py test cafe`, 47 test.
+- Test tự động cho M1 đến M3 chạy bằng `manage.py test cafe`, 53 test.
 - Repo đẩy lên GitHub `Haianh4705/cafeTLU` ở nhánh `v2.1-rewrite`.
 
 ## Thay đổi 2.1 đã áp dụng
@@ -84,3 +84,7 @@ Bước tiếp theo là M4. Đơn tại quầy và thanh toán.
 - 23/12/2026. Thêm 33 test tự động cho M1 và M2, tích checklist A1-A8 và B1-B4.
   Đẩy mã nguồn lên GitHub.
 - 23/12/2026. Hoàn tất M3. Ca làm việc, chốt tiền mặt và 14 test mới, tích C1-C3.
+- 23/12/2026. Rà soát toàn bộ `server/cafe`, ghi danh sách phát hiện gửi người
+  duyệt. Chốt bốn quyết định sản phẩm: bỏ `Category.is_active`, dùng `AuditLog` cho
+  người đóng ca, ADMIN xoá được tài khoản chưa từng có ca, một token mỗi tài khoản.
+  Đã bỏ `Category.is_active` và thêm `DELETE /api/users/{id}/`; 53 test đều xanh.
