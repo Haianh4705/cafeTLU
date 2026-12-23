@@ -3,9 +3,9 @@
 Chạy backend từ `server/` và dùng dữ liệu mẫu trong [ROADMAP.md](ROADMAP.md), mục 3.
 Đánh dấu mục đạt sau khi quan sát kết quả thật.
 
-A, B, C, D, E1 đến E3, F1 đến F4, G1 đến G3, G5, G6 và M7 đã kiểm đến
-23/12/2026, bằng curl hoặc bằng cửa sổ Tkinter thật. E4 và F5 còn chờ tab Kho và
-Báo cáo ở M8 nên chưa tích dù phần API của chúng đã đạt 403.
+A đến F, G1 đến G6 và M7 đã kiểm đến 23/12/2026, bằng curl hoặc bằng cửa sổ
+Tkinter thật với backend thật. G7, G8, G9 còn chờ build và chạy bộ cài trên máy
+Windows cùng ảnh chụp báo cáo.
 
 ## A. Nền và tài khoản
 
@@ -47,7 +47,7 @@ Báo cáo ở M8 nên chưa tích dù phần API của chúng đã đạt 403.
 - [x] **E1.** Điều chỉnh Sữa tươi từ 1000 lên 1200 tạo movement +200.
 - [x] **E2.** Không cho tồn âm; tồn dưới ngưỡng có cảnh báo.
 - [x] **E3.** Bán một món không làm thay đổi tồn kho.
-- [ ] **E4.** STAFF không thấy tab Kho và gọi API kho trả 403.
+- [x] **E4.** STAFF không thấy tab Kho và gọi API kho trả 403.
 
 ## F. Báo cáo và Excel
 
@@ -55,14 +55,14 @@ Báo cáo ở M8 nên chưa tích dù phần API của chúng đã đạt 403.
 - [x] **F2.** Doanh thu theo ngày và theo loại khớp đơn thật.
 - [x] **F3.** Top món hiện Cà phê sữa 2, Croissant bơ 1.
 - [x] **F4.** Xuất Excel mở được và số liệu khớp API.
-- [ ] **F5.** STAFF gọi báo cáo trả 403 và không thấy tab Báo cáo.
+- [x] **F5.** STAFF gọi báo cáo trả 403 và không thấy tab Báo cáo.
 
 ## G. Nhật ký, giao diện và bộ cài
 
 - [x] **G1.** AuditLog có sự kiện đăng nhập, đăng ký, duyệt và khoá tài khoản.
 - [x] **G2.** AuditLog có sự kiện mở ca, đóng ca và tạo đơn.
 - [x] **G3.** STAFF không xem được nhật ký; nhật ký không chứa mật khẩu hoặc token.
-- [ ] **G4.** Desktop chỉ hiện tab phù hợp với vai trò.
+- [x] **G4.** Desktop chỉ hiện tab phù hợp với vai trò.
 - [x] **G5.** Giỏ món nằm trong RAM; đóng app trước thanh toán làm mất giỏ.
 - [x] **G6.** Xuất hoá đơn PDF mở được và tiếng Việt có dấu.
 - [ ] **G7.** Bộ cài Windows có desktop và backend cùng chạy được.
@@ -77,6 +77,17 @@ Báo cáo ở M8 nên chưa tích dù phần API của chúng đã đạt 403.
 - [x] **M7.4.** Xuất hoá đơn PDF từ lịch sử, tệp mở được, tiếng Việt hiển thị đủ dấu.
 - [x] **M7.5.** Đăng xuất xoá token trong RAM; đóng app trước khi thanh toán làm giỏ món mất.
 
+## M8. Giao diện đầy đủ và đóng gói
+
+- [x] **M8.1.** STAFF chỉ thấy Bán hàng, Lịch sử đơn; MANAGER thấy thêm Thực đơn, Kho, Báo cáo, Nhật ký; ADMIN thấy thêm Tài khoản. Kiểm bằng ba phiên app thật và `test_main_tabs.py`.
+- [x] **M8.2.** MANAGER tạo món `zz-m8-item` 25.000, sửa giá 27.000, ngừng bán rồi bán lại được từ tab Thực đơn.
+- [x] **M8.3.** MANAGER điều chỉnh Sữa tươi 1000 lên 1200 kèm lý do, thấy movement +200; tab Kho hiện dòng dưới ngưỡng cảnh báo.
+- [x] **M8.4.** Báo cáo hôm nay của MANAGER khớp đơn 115.000: 1 đơn, CASH 115.000, top Cà phê sữa 2, Croissant bơ 1; xuất Excel mở bằng openpyxl, bốn trang, tổng 115000.
+- [x] **M8.5.** MANAGER xem tab Nhật ký thấy LOGIN, SHIFT_OPEN, ORDER_CREATE của phiên thật; STAFF gọi API kho và báo cáo đều 403.
+- [x] **M8.6.** ADMIN tạo tài khoản chờ duyệt, duyệt, đặt lại mật khẩu, xoá tài khoản chưa có ca từ tab Tài khoản; bảng không có cột mật khẩu hay token.
+- [x] **M8.7.** Tệp đóng gói đã tạo và kiểm cú pháp; spec PyInstaller build thử bản macOS (CafeTLU, CafeTLU-Server), server bản đóng gói chạy health OK.
+- [ ] **M8.8.** Chạy `build_windows.ps1` trên Windows, cài bằng `CafeTLU-Setup.exe`, mở desktop và backend từ shortcut, kiểm đủ dấu tiếng Việt.
+
 ## H. Ghi chú kết quả
 
 | Nhóm | Kết quả | Ghi chú |
@@ -87,6 +98,8 @@ Báo cáo ở M8 nên chưa tích dù phần API của chúng đã đạt 403.
 | D1, D3-D7 | Đạt | D2 chờ desktop M7 |
 | E1-E3 | Đạt | E4 phần API 403 đạt, tab chờ M7 |
 | F1-F4 | Đạt | F5 phần API 403 đạt, tab chờ M7 |
-| G1-G3, G5, G6 | Đạt | G5, G6 kiểm bằng app Tkinter thật |
-| G4, G7-G9 | Chờ M8 | Tab theo vai trò, bộ cài Windows, ảnh chụp báo cáo |
-| M7.1-M7.5 | Đạt | Chạy app thật với backend thật, dọn DB sau khi thử |
+| G1-G6 | Đạt | G4 đến G6 kiểm bằng app Tkinter thật và backend thật |
+| G7, G8 | Chờ Windows | Bộ cài, chạy hai exe Windows, checklist đầy đủ |
+| G9 | Chờ báo cáo | Ảnh chụp Windows và ảnh minh hoạ được chèn vào báo cáo cuối |
+| M7, M8.1-M8.7 | Đạt trên macOS | Đã dọn DB dev sau khi thử; xem mục M7 và M8 |
+| M8.8 | Chờ Windows | Chưa build `.exe` hay bộ cài thật |

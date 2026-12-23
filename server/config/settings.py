@@ -1,11 +1,22 @@
 from pathlib import Path
 import os
+import sys
 
 from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-load_dotenv(BASE_DIR.parent / ".env")
+if getattr(sys, "frozen", False):
+    _env_candidates = [Path(sys.executable).resolve().parent / ".env"]
+    if os.environ.get("APPDATA"):
+        _env_candidates.append(Path(os.environ["APPDATA"]) / "CafeTLU" / ".env")
+    _env_candidates.append(BASE_DIR.parent / ".env")
+else:
+    _env_candidates = [BASE_DIR.parent / ".env"]
+if os.environ.get("CAFETLU_ENV_FILE"):
+    _env_candidates.insert(0, Path(os.environ["CAFETLU_ENV_FILE"]))
+_env_file = next((path for path in _env_candidates if path.is_file()), _env_candidates[0])
+load_dotenv(_env_file)
 
 
 def required_env(name):
@@ -13,7 +24,7 @@ def required_env(name):
     if not value:
         raise ImproperlyConfigured(
             f"Thiếu biến môi trường {name}. "
-            "Tạo tệp .env ở thư mục gốc từ .env.example."
+            "Tạo tệp .env từ .env.example ở thư mục gốc dự án hoặc cạnh CafeTLU-Server.exe."
         )
     return value
 

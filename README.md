@@ -1,8 +1,9 @@
 # CafeTLU 2.1
 
 Ứng dụng quản lý quán cà phê cho đề tài BTL Python. Backend là Django REST
-Framework dùng MySQL. Desktop Tkinter M7 nằm trong `desktop/`, gồm đăng nhập, mở ca,
-bán hàng, lịch sử đơn và hoá đơn PDF.
+Framework dùng MySQL. Desktop Tkinter nằm trong `desktop/`, gồm đăng nhập, mở ca,
+bán hàng, lịch sử đơn, hoá đơn PDF và các tab Thực đơn, Kho, Báo cáo, Nhật ký,
+Tài khoản hiện theo vai trò.
 
 ## Yêu cầu
 
@@ -82,6 +83,10 @@ Cần backend đang chạy ở `127.0.0.1:8000`. Mở cửa sổ desktop:
 Đăng nhập bằng `staff`, mở ca, chọn món và thanh toán. Hoá đơn PDF xuất từ tab
 Lịch sử đơn. Token và giỏ món chỉ nằm trong RAM, đóng app là mất.
 
+Tab theo vai trò: `staff` chỉ thấy Bán hàng và Lịch sử đơn; `manager` thấy thêm
+Thực đơn, Kho, Báo cáo, Nhật ký; `admin` thấy thêm Tài khoản. Báo cáo có biểu đồ
+doanh thu theo ngày và xuất Excel; Kho có điều chỉnh tồn kèm lý do và lịch sử.
+
 ## Kiểm thử
 
 ```bash
@@ -100,12 +105,41 @@ Test desktop:
 một buổi demo từ cùng database test. Kiểm thử thủ công theo
 [docs/TEST_CHECKLIST.md](docs/TEST_CHECKLIST.md).
 
+## Đóng gói Windows
+
+Bản Windows phải build trên Windows 10 hoặc Windows 11 64-bit. Cài sẵn:
+
+- Python 3.12 64-bit và PowerShell 7 (`pwsh`) hoặc Windows PowerShell 5.
+- Inno Setup 6 nếu muốn tạo bộ cài tự động.
+- MySQL 8 đang chạy với database `cafe_tlu`; MySQL không đi kèm bộ cài.
+
+Từ thư mục gốc dự án trên Windows:
+
+```powershell
+pwsh packaging\build_windows.ps1
+```
+
+Script tạo `.venv-build`, cài `requirements.txt`, chạy PyInstaller cho
+`packaging\cafe_server.spec` và `desktop\cafe_tlu.spec`, rồi gọi Inno Setup nếu
+có. Kết quả:
+
+- `dist\CafeTLU-Server.exe`: Django và Waitress tại `127.0.0.1:8000`, tự chạy
+  migration khi khởi động.
+- `dist\CafeTLU.exe`: desktop một tệp, đã gói font DejaVuSans.
+- `dist\installer\CafeTLU-Setup.exe`: bộ cài, tạo shortcut `Start CafeTLU`.
+
+Sau khi cài, chép `.env.example` trong thư mục cài thành `.env` rồi điền thông
+tin MySQL. Tệp `.env` có thể đặt cạnh `CafeTLU-Server.exe` hoặc trong
+`%APPDATA%\CafeTLU\.env`. Shortcut `Start CafeTLU` mở backend thu nhỏ, chờ 2
+giây rồi mở desktop. Trên macOS chỉ kiểm được cú pháp và spec bằng bản macOS,
+không thay thế bản build Windows.
+
 ## Cấu trúc
 
 ```text
 server/       Django REST Framework, app cafe, migrations, seed_data, test
-desktop/      Tkinter, ttkbootstrap (M7)
-packaging/    PyInstaller, Inno Setup (M8)
+desktop/      Tkinter, ttkbootstrap, các tab theo vai trò, font DejaVuSans, spec
+packaging/    build_windows.ps1, cafe_server.spec, installer.iss, start_cafetlu.cmd
 docs/         Kiến trúc, hợp đồng API, lộ trình, tiến độ, checklist
 tai-lieu/     Đề bài và tài liệu tham khảo
 backups/      Dữ liệu làm việc, không đóng gói

@@ -1,7 +1,7 @@
 # Tiến độ và trạng thái dự án
 
-Cập nhật: 23/12/2026. Kiến trúc 2.1 đã được áp dụng. M0 đến M7 đã triển khai và
-commit, kèm các gói sửa sau rà soát.
+Cập nhật: 23/12/2026. Kiến trúc 2.1 đã được áp dụng. M0 đến M7 xong; M8 xong phần
+giao diện và tệp đóng gói trên macOS, còn build và chạy bộ cài trên Windows.
 
 ## Môi trường hiện tại
 
@@ -13,9 +13,10 @@ commit, kèm các gói sửa sau rà soát.
 - `.env` và `.env.example` đã đổi sang `DB_NAME=cafe_tlu`.
 - Repo Git có commit nền `2e9f535`.
 - `server/` đã cấu hình MySQL, health API và app `cafe`.
-- `desktop/` đã có mã nguồn M7; `packaging/` chưa có mã nguồn.
+- `desktop/` có đủ tab M7, M8; `packaging/` có script build, spec server, installer, shortcut.
+- Desktop 131 unittest xanh; 155 test backend xanh.
 - Test tự động backend M1 đến M6 chạy bằng `manage.py test cafe`, 155 test.
-- Test desktop M7 chạy bằng `python -m unittest discover -s desktop -p "test_*.py"`, 52 test.
+- Test desktop M7 và M8 chạy bằng `python -m unittest discover -s desktop -p "test_*.py"`, 131 test.
 - MySQL đã nạp bảng múi giờ (`mysql_tzinfo_to_sql`), `CONVERT_TZ` chạy đúng.
 - Repo đẩy lên GitHub `Haianh4705/cafeTLU` ở nhánh `v2.1-rewrite`.
 
@@ -40,7 +41,7 @@ commit, kèm các gói sửa sau rà soát.
 | M5 | Hoàn tất | Nguyên liệu, điều chỉnh tồn, lịch sử kho, nhật ký thao tác. |
 | M6 | Hoàn tất | Báo cáo doanh thu, theo ngày, top món, theo loại, xuất Excel. |
 | M7 | Hoàn tất | Desktop lõi: đăng nhập, mở ca, bán hàng, lịch sử, PDF. |
-| M8 | Chưa bắt đầu | |
+| M8 | Xong phần macOS | Còn chạy build và kiểm thử bộ cài trên Windows |
 
 ## Kết quả M1
 
@@ -126,7 +127,26 @@ commit, kèm các gói sửa sau rà soát.
   đóng app làm mất giỏ.
 - 52 unittest desktop xanh; DB dọn về nền sau khi thử.
 
-Bước tiếp theo là M8. Các tab còn lại và đóng gói Windows.
+## Kết quả M8 trên macOS
+
+- Thêm các tab Thực đơn, Kho, Báo cáo (bảng, biểu đồ matplotlib, xuất Excel),
+  Nhật ký, Tài khoản; `main.py` ẩn hẳn tab không thuộc vai trò.
+- Chạy app Tkinter thật với backend thật: STAFF hai tab, MANAGER sáu tab, ADMIN
+  bảy tab. MANAGER tạo món, sửa giá, ngừng bán rồi bán lại; điều chỉnh Sữa tươi
+  1000 lên 1200 với movement +200; báo cáo 1 đơn 115.000 và Excel bốn trang mở
+  bằng openpyxl; xem nhật ký. ADMIN tạo, duyệt, đặt lại mật khẩu và xoá tài khoản.
+- Thêm `ApiClient.download`, font trong `sys._MEIPASS`; settings tìm `.env` cạnh
+  tệp thực thi và `%APPDATA%\CafeTLU`.
+- Tạo `desktop/cafe_tlu.spec`, `packaging/cafe_server.spec`,
+  `packaging/build_windows.ps1`, `packaging/installer.iss`,
+  `packaging/start_cafetlu.cmd`, `server/server_entry.py`.
+- Đã build thử hai spec bằng PyInstaller trên macOS: `CafeTLU` và
+  `CafeTLU-Server` chạy được; server đóng gói trả health OK. Đây là bản macOS,
+  không thay thế bản `.exe` Windows.
+- Chưa chạy `build_windows.ps1`, Inno Setup hay bộ cài trên Windows; G7, G8, G9
+  còn chờ máy Windows và ảnh chụp báo cáo.
+
+Bước tiếp theo là chạy M8.8 trên máy Windows rồi hoàn thiện báo cáo.
 
 ## Nhật ký
 
@@ -161,3 +181,4 @@ Bước tiếp theo là M8. Các tab còn lại và đóng gói Windows.
   loại, món, nguyên liệu, bộ lọc ca sai trả 400. Thêm README, tích G3, điền bảng H. Tổng 155 test xanh.
 - 23/12/2026. Hoàn tất M7. Desktop lõi Tkinter, 52 unittest desktop, kiểm luồng thật
   với backend, tích B5, D2, G5, G6 và mục M7.
+- 23/12/2026. Hoàn tất M8 phần macOS: năm tab mới theo vai trò, 79 test mới, tổng 131 test desktop; tạo bộ tệp đóng gói Windows; kiểm spec bản macOS; tích E4, F5, G4.

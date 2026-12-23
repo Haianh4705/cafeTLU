@@ -54,6 +54,16 @@ backups/      dữ liệu làm việc, không đóng gói
   món chỉ trong RAM. Mỗi lần thanh toán giữ một `request_id` và khoá nút gửi.
 - Hộp thoại đăng ký trên desktop tạo tài khoản chờ duyệt; mở ca bắt buộc trước khi
   vào tab Bán hàng.
+- Desktop M8 thêm `menu_view.py`, `stock_view.py`, `reports_view.py` (bảng và biểu
+  đồ matplotlib nhúng Tk, xuất Excel qua `ApiClient.download`), `audit_view.py`,
+  `users_view.py`. `main.py` dựng tab theo `TAB_LAYOUT`: STAFF hai tab, MANAGER
+  sáu tab, ADMIN bảy tab; tab không thuộc vai trò không được tạo.
+- Đóng gói: `server/server_entry.py` chạy migrate rồi Waitress; khi đông cứng,
+  `settings.py` tìm `.env` cạnh tệp thực thi, rồi `%APPDATA%\CafeTLU\.env`.
+  `desktop/cafe_tlu.spec` gói font vào `assets/fonts`, `invoice_pdf.py` ưu tiên font
+  trong `sys._MEIPASS`. `packaging/cafe_server.spec`, `build_windows.ps1`,
+  `installer.iss`, `start_cafetlu.cmd` tạo hai exe và bộ cài. Spec đã build thử bản
+  macOS để kiểm gói; bản `.exe` và bộ cài chưa build trên Windows tại đây.
 - `Shift.expected_cash` và `cash_difference` dùng `Decimal(14,2)` cho tổng tiền;
   các khoản tiền lẻ khác dùng `Decimal(10,2)`.
 - Một ca OPEN mỗi người là ràng buộc DB qua cột sinh `open_user` và unique index.

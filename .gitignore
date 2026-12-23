@@ -8,5 +8,7 @@ __pycache__/
 build/
 dist/
 *.spec
+!desktop/cafe_tlu.spec
+!packaging/cafe_server.spec
 backups/
 server/db.sqlite3
