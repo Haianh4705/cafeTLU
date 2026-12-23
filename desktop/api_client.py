@@ -83,6 +83,31 @@ class ApiClient:
     def delete(self, path):
         return self._request("DELETE", path)
 
+    def download(self, path, params=None):
+        url = f"{self.base_url}/{path.lstrip('/')}"
+        headers = {}
+        if self.token:
+            headers["Authorization"] = f"Token {self.token}"
+        try:
+            response = self.session.get(
+                url,
+                params=params,
+                headers=headers,
+                timeout=TIMEOUT_SECONDS,
+            )
+        except requests.RequestException:
+            raise ApiError(0, CONNECTION_ERROR_MESSAGE) from None
+        if response.status_code == 401 and self.token is not None:
+            self.token = None
+            self.user = None
+        if not response.ok:
+            try:
+                data = response.json()
+            except ValueError:
+                raise ApiError(response.status_code, DEFAULT_ERROR_MESSAGE) from None
+            raise ApiError(response.status_code, _error_message(data))
+        return response.content
+
     def _request(self, method, path, **kwargs):
         url = f"{self.base_url}/{path.lstrip('/')}"
         headers = {}

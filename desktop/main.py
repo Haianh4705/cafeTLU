@@ -3,7 +3,12 @@ from tkinter import messagebox
 
 import ttkbootstrap as ttk
 
+from audit_view import AuditView
+from menu_view import MenuView
+from reports_view import ReportsView
 from sales_view import SalesView, HistoryView
+from stock_view import StockView
+from users_view import UsersView
 from api_client import ApiClient, ApiError
 
 APP_TITLE = "CafeTLU"
@@ -12,6 +17,24 @@ ROLE_LABELS = {
     "MANAGER": "QUẢN LÝ",
     "STAFF": "NHÂN VIÊN",
 }
+TAB_LAYOUT = {
+    "STAFF": ("sales", "history"),
+    "MANAGER": ("sales", "history", "menu", "stock", "reports", "audit"),
+    "ADMIN": ("sales", "history", "menu", "stock", "reports", "audit", "users"),
+}
+TAB_LABELS = {
+    "sales": "Bán hàng",
+    "history": "Lịch sử đơn",
+    "menu": "Thực đơn",
+    "stock": "Kho",
+    "reports": "Báo cáo",
+    "audit": "Nhật ký",
+    "users": "Tài khoản",
+}
+
+
+def tabs_for_role(role):
+    return TAB_LAYOUT.get(role, TAB_LAYOUT["STAFF"])
 
 
 def _valid_opening_cash(raw):
@@ -42,6 +65,11 @@ class CafeApp(ttk.Window):
         self.notebook = None
         self.sales_view = None
         self.history_view = None
+        self.menu_view = None
+        self.stock_view = None
+        self.reports_view = None
+        self.audit_view = None
+        self.users_view = None
         self._session_watch_id = None
         self.title_font = ttk.nametofont("TkDefaultFont").copy()
         self.title_font.configure(size=28, weight="bold")
@@ -71,6 +99,11 @@ class CafeApp(ttk.Window):
         self.notebook = None
         self.sales_view = None
         self.history_view = None
+        self.menu_view = None
+        self.stock_view = None
+        self.reports_view = None
+        self.audit_view = None
+        self.users_view = None
 
     def _user_summary(self):
         user = self.client.user if isinstance(self.client.user, dict) else {}
@@ -329,23 +362,43 @@ class CafeApp(ttk.Window):
         ttk.Separator(self.screen).pack(fill="x")
         self.notebook = ttk.Notebook(self.screen)
         self.notebook.pack(fill="both", expand=True, padx=16, pady=14)
-        self.sales_view = SalesView(self.notebook, self.client, on_paid=self._on_paid)
-        self.notebook.add(self.sales_view, text="Bán hàng")
-        self.history_view = HistoryView(self.notebook, self.client)
-        self.notebook.add(self.history_view, text="Lịch sử đơn")
+        role = str((self.client.user or {}).get("role") or "STAFF")
+        builders = {
+            "sales": lambda: SalesView(self.notebook, self.client, on_paid=self._on_paid),
+            "history": lambda: HistoryView(self.notebook, self.client),
+            "menu": lambda: MenuView(self.notebook, self.client),
+            "stock": lambda: StockView(self.notebook, self.client),
+            "reports": lambda: ReportsView(self.notebook, self.client),
+            "audit": lambda: AuditView(self.notebook, self.client),
+            "users": lambda: UsersView(self.notebook, self.client),
+        }
+        attributes = {
+            "sales": "sales_view",
+            "history": "history_view",
+            "menu": "menu_view",
+            "stock": "stock_view",
+            "reports": "reports_view",
+            "audit": "audit_view",
+            "users": "users_view",
+        }
+        for key in tabs_for_role(role):
+            view = builders[key]()
+            setattr(self, attributes[key], view)
+            self.notebook.add(view, text=TAB_LABELS[key])
         self._start_session_watch()
 
     def _on_paid(self, *args, **kwargs):
-        if self.history_view is None or not hasattr(self.history_view, "refresh"):
-            return
-        try:
-            self.history_view.refresh()
-        except ApiError as error:
-            messagebox.showwarning(
-                APP_TITLE,
-                f"Không tải được lịch sử đơn: {error.message}",
-                parent=self,
-            )
+        if self.history_view is not None and hasattr(self.history_view, "refresh"):
+            try:
+                self.history_view.refresh()
+            except ApiError as error:
+                messagebox.showwarning(
+                    APP_TITLE,
+                    f"Không tải được lịch sử đơn: {error.message}",
+                    parent=self,
+                )
+        if self.reports_view is not None and hasattr(self.reports_view, "refresh"):
+            self.reports_view.refresh()
 
     def _handle_logout(self):
         self.client.logout()

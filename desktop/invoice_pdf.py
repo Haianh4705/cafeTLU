@@ -1,4 +1,5 @@
 import os
+import sys
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 from xml.sax.saxutils import escape
@@ -24,6 +25,10 @@ FONT_PATH = os.path.join(
     "fonts",
     "DejaVuSans.ttf",
 )
+if getattr(sys, "_MEIPASS", None):
+    _bundled_font = os.path.join(sys._MEIPASS, "assets", "fonts", "DejaVuSans.ttf")
+    if os.path.isfile(_bundled_font):
+        FONT_PATH = _bundled_font
 LOCAL_TIMEZONE = timezone(timedelta(hours=7))
 PAYMENT_LABELS = {"CASH": "Tiền mặt", "BANK_TRANSFER": "Chuyển khoản"}
 _registered_fonts = set()
