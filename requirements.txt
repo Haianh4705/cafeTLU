@@ -6,7 +6,7 @@ charset-normalizer==3.5.3
 contourpy==1.4.0
 cryptography==51.0.1
 cycler==0.12.1
-Django==6.1.4
+Django==5.2.20
 djangorestframework==3.18.3
 et_xmlfile==2.0.0
 fonttools==4.69.1
@@ -29,6 +29,7 @@ reportlab==5.2.0
 requests==2.34.2
 setuptools==84.2.1
 sqlparse==0.6.1
+ttkbootstrap==2.2.8
 tzdata==2026.6
 urllib3==2.8.1
 waitress==3.0.2

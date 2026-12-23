@@ -1,48 +1,35 @@
-# Lộ trình tự phát triển CafeTLU 2.0
+# Lộ trình CafeTLU 2.1
 
-Cập nhật: 22/12/2026. Nền tảng: Windows 10/11 64-bit, một máy.
+Cập nhật: 23/12/2026. Cấu trúc dự án: `server/`, `desktop/`, `packaging/`.
+Môi trường phát triển hiện tại: macOS arm64. Bản cài cuối cùng build trên Windows.
 
-## 1. Cách dùng lộ trình
+## 1. Cách làm việc
 
-Mỗi mốc có mục tiêu, việc cần làm, điều kiện đạt và nhóm kiểm thử liên quan. Bạn tự
-viết mã. Tôi đọc mã, kiểm tra bằng chứng, phản biện và gợi ý bước tiếp theo.
-
-Sau mỗi mốc:
-
-1. Chạy điều kiện đạt của mốc.
-2. Commit phần đã đạt.
-3. Gửi tôi đầu ra lệnh kiểm tra, danh sách tệp thay đổi và câu hỏi nếu có.
-4. Với mốc giao diện, gửi thêm ảnh chụp màn hình.
-5. Chỉ sang mốc sau khi mốc hiện tại đạt.
-
-Nếu kẹt quá 30 phút, gửi lỗi đầy đủ, lệnh gây lỗi, đoạn mã liên quan và những gì đã
-thử. Tôi sẽ đặt câu hỏi hoặc chỉ chỗ sửa, không viết mã thay bạn.
+Bạn tự viết mã. Tôi đọc mã, kiểm tra bằng chứng, phản biện và gợi ý bước tiếp theo.
+Sau mỗi bước, gửi việc đã làm, lệnh đã chạy, đầu ra, lỗi nếu có và tệp đã thay đổi.
+Nếu kẹt quá 30 phút, gửi nguyên văn lỗi, lệnh gây lỗi, đoạn mã liên quan và những
+cách đã thử. Chỉ sang mốc sau khi điều kiện đạt được xác nhận.
 
 ## 2. Thời gian
 
-Lịch này cần khoảng 25 giờ làm tập trung, tương đương 3 ngày. Nếu chỉ có 2 ngày, giữ
-các mốc M0 đến M6 và M8, gộp phần giao diện còn lại vào M7.
+Tổng kế hoạch là 24 giờ làm tập trung.
 
-| Ngày | Mốc | Nội dung | Giờ |
-|---|---|---|---:|
-| Ngày 1 | M0 | Windows, Python, MySQL, Django, health | 0,5 |
-| Ngày 1 | M1 | Tài khoản, token, quyền, tự đăng ký | 2,5 |
-| Ngày 1 | M2 | Thực đơn và loại món | 2,5 |
-| Ngày 1 | M3 | Ca làm việc | 2,5 |
-| Ngày 2 | M4 | Đơn tại quầy, thanh toán, khuyến mãi | 4 |
-| Ngày 2 | M5 | Kho và nhật ký | 2,5 |
-| Ngày 2 | M6 | Báo cáo và Excel | 2,5 |
-| Ngày 3 | M7 | Desktop: đăng nhập, giỏ món, thanh toán, PDF | 4 |
-| Ngày 3 | M8 | Các tab còn lại, installer, kiểm thử, báo cáo | 4 |
+| Mốc | Nội dung | Giờ |
+|---|---|---:|
+| M0 | Môi trường, Django, MySQL, health API | 0,5 |
+| M1 | Tài khoản, token, quyền, tự đăng ký | 2,5 |
+| M2 | Thực đơn, loại món, tìm kiếm | 2,5 |
+| M3 | Ca làm việc, chốt tiền mặt | 2,5 |
+| M4 | Đơn tại quầy, thanh toán | 3 |
+| M5 | Kho, điều chỉnh tồn, nhật ký | 2,5 |
+| M6 | Báo cáo, biểu đồ, Excel | 2,5 |
+| M7 | Desktop: đăng nhập, giỏ món, thanh toán, PDF | 4 |
+| M8 | Các tab còn lại, bộ cài, kiểm thử, báo cáo | 4 |
 
-Nếu máy phát triển là macOS, vẫn viết và kiểm thử API được, nhưng phải chuyển sang
-máy Windows để build và kiểm tra bộ cài. PyInstaller không cross-compile.
+Bản 2.1 bỏ khuyến mãi. Không có mã giảm giá, không có giảm giá trực tiếp, không có
+bảng quyền khuyến mãi. Tổng tiền chỉ bằng tổng các dòng món.
 
 ## 3. Dữ liệu mẫu
-
-Lệnh `python manage.py seed_demo` tạo dữ liệu sau và chạy lại được mà không nhân đôi.
-
-### 3.1. Tài khoản
 
 | Username | Vai trò | Mật khẩu |
 |---|---|---|
@@ -50,11 +37,9 @@ Lệnh `python manage.py seed_demo` tạo dữ liệu sau và chạy lại đư�
 | `manager` | MANAGER | `CafeTLU@2026` |
 | `staff` | STAFF | `CafeTLU@2026` |
 
-Thêm một tài khoản `nhanvienmoi` chưa duyệt nếu cần kiểm thử luồng tự đăng ký.
+Thêm tài khoản `nhanvienmoi` chưa duyệt để kiểm thử luồng tự đăng ký.
 
-### 3.2. Thực đơn
-
-| Loại | Món | Giá VND |
+| Loại | Món | Giá |
 |---|---|---:|
 | Cà phê | Cà phê sữa | 40.000 |
 | Cà phê | Cà phê đen | 35.000 |
@@ -65,292 +50,199 @@ Thêm một tài khoản `nhanvienmoi` chưa duyệt nếu cần kiểm thử lu
 | Nước ép | Nước cam | 50.000 |
 | Nước ép | Sinh tố xoài | 55.000 |
 
-### 3.3. Kho và khuyến mãi
+Kho mẫu: Cà phê hạt 500g, Sữa tươi 1000ml, Đường 800g, Trà lá 400g, Đào ngâm 300g,
+Bột mì 1000g, Bơ 500g, Cam 30 quả, Xoài 800g. Không tạo công thức món.
 
-- Nguyên liệu: Cà phê hạt 500g, Sữa tươi 1000ml, Đường 800g, Trà lá 400g,
-  Đào ngâm 300g, Bột mì 1000g, Bơ 500g, Cam 30 quả, Xoài 800g.
-- Ngưỡng tối thiểu khoảng 15-20% tồn ban đầu.
-- `CHAO2026`: giảm 10%, đơn tối thiểu 50.000đ, từ 2026-12-01 đến 2027-01-31, 50 lượt.
-- `GIAM20K`: giảm 20.000đ, đơn tối thiểu 80.000đ, từ 2026-12-01 đến 2027-01-31, 100 lượt.
+## 4. M0. Môi trường và health API
 
-Không tạo bàn và không tạo công thức món.
-
-## 4. M0. Chuẩn bị Windows
-
-**Mục tiêu.** Có môi trường Python, MySQL, Django và endpoint health trên Windows.
+**Mục tiêu.** Backend Django kết nối được MySQL và trả health.
 
 **Việc cần làm**
 
-- Cài Python 3.12 64-bit và MySQL 8 trên máy Windows đích.
-- Tạo database `cafetlu`, user MySQL riêng, điền `.env`; tạo `.env.example`.
-- Tạo `.venv`, cài Django, DRF, PyMySQL, python-dotenv, requests,
-  matplotlib, openpyxl, reportlab, waitress, tzdata, pyinstaller.
-- Tạo project `config` trong `backend/`, cấu hình MySQL, `AUTH_USER_MODEL`,
-  `TIME_ZONE="Asia/Ho_Chi_Minh"` và `LANGUAGE_CODE="vi"`.
-- Tạo endpoint `GET /api/health/` công khai trả trạng thái API và database.
-- Tạo `.gitignore` cho `.venv/`, `.env`, `__pycache__/`, `*.pyc`, `build/`, `dist/`,
-  `.pytest_cache/`.
+- Cấu trúc `server/config` và `server/cafe`.
+- Đọc `.env`, cấu hình MySQL `cafe_tlu`.
+- Đặt `LANGUAGE_CODE = "vi"` và `TIME_ZONE = "Asia/Ho_Chi_Minh"`.
+- Thêm `rest_framework` vào `INSTALLED_APPS`.
+- Tạo endpoint `GET /api/health/`.
 
 **Đạt khi**
 
 - `python manage.py check` không lỗi.
-- `curl http://127.0.0.1:8000/api/health/` trả `database: ok`.
-- `.env` không có trong `git status`.
+- `curl /api/health/` trả `{"status":"ok","database":"ok"}`.
 
-**Kiểm thử:** A1, A2.
+**Kiểm thử:** A1-A2.
 
-## 5. M1. Tài khoản, token, quyền và tự đăng ký
+## 5. M1. Tài khoản và token
 
-**Mục tiêu.** Ba vai trò đăng nhập đúng quyền; tài khoản tự đăng ký chờ ADMIN duyệt.
+**Mục tiêu.** Ba vai trò hoạt động đúng quyền; tự đăng ký chờ ADMIN duyệt.
 
 **Việc cần làm**
 
-- Tạo app `accounts`, User kế thừa `AbstractUser` với `role`, `full_name`, `phone`.
+- Thêm model `User` kế thừa `AbstractUser`, có `role`, `full_name`, `phone`.
 - Đặt `AUTH_USER_MODEL` trước lần migrate đầu tiên.
-- Bật `rest_framework.authtoken`. Làm `/auth/login/`, `/auth/me/`, `/auth/logout/`.
-- Làm `POST /auth/register/` công khai, tạo User `is_active=false`, vai trò STAFF.
-- Làm CRUD tài khoản cho ADMIN; duyệt bằng `PATCH is_active=true`; reset mật khẩu;
-  khoá tài khoản.
-- Khi khoá, reset mật khẩu hoặc logout, xoá token liên quan.
-- Viết quyền `IsAdmin`, `IsManagerOrAdmin`.
-- Tạo `seed_demo` cho ba tài khoản demo.
-- Ghi AuditLog cho đăng nhập, đăng ký, duyệt và khoá tài khoản khi app audit có mặt.
-  Nếu chưa làm audit ở mốc này, ghi nhận để bổ sung ở M5.
+- Làm `/auth/login/`, `/auth/me/`, `/auth/refresh/`, `/auth/register/`.
+- Làm quản lý tài khoản cho ADMIN và duyệt đăng ký.
+- Khoá tài khoản hoặc đặt lại mật khẩu thì vô hiệu token cũ.
 
 **Đạt khi**
 
 - Ba tài khoản demo đăng nhập được; sai mật khẩu trả 401.
-- Tài khoản tự đăng ký chưa đăng nhập được; ADMIN duyệt rồi đăng nhập được.
-- STAFF gọi `/api/auth/users/` trả 403; không có token trả 401.
-- ADMIN khoá STAFF làm token cũ trả 401; mở khoá đăng nhập lại được.
+- Tài khoản chưa duyệt không đăng nhập được; ADMIN duyệt rồi đăng nhập được.
+- STAFF gọi `/api/users/` trả 403; không token trả 401.
 - Không thể khoá ADMIN cuối cùng.
 
-**Kiểm thử:** A3-A9.
+**Kiểm thử:** A1-A8.
 
 ## 6. M2. Thực đơn
 
-**Mục tiêu.** Quản lý loại món và món; tìm kiếm, lọc và ngừng bán đúng.
+**Mục tiêu.** Quản lý loại món và món; tìm kiếm, lọc, ngừng bán đúng.
 
 **Việc cần làm**
 
-- Tạo app `cafe` với `Category` và `MenuItem`.
-- Viết ViewSet và serializer. CRUD dành cho QUẢN LÝ/ADMIN.
-- Tìm kiếm `q` theo tên hoặc mô tả; lọc `category`, `price_min`, `price_max`,
-  `is_active`; sắp xếp ổn định.
-- NHÂN VIÊN chỉ thấy món đang bán. Xoá món là đặt `is_active=false`.
-- Bổ sung dữ liệu mẫu ở mục 3.2 vào `seed_demo`.
+- Thêm `Category` và `MenuItem`.
+- Làm CRUD cho QUẢN LÝ/ADMIN.
+- Tìm kiếm `q`, lọc loại và khoảng giá, sắp xếp ổn định.
+- NHÂN VIÊN chỉ đọc món đang bán.
+- Bổ sung dữ liệu mẫu thực đơn.
 
 **Đạt khi**
 
-- STAFF chỉ đọc món đang bán; POST/PATCH/DELETE trả 403.
 - QUẢN LÝ thêm, sửa, ngừng bán và bán lại món.
-- Tìm `cà phê` đúng; lọc loại và khoảng giá đúng.
+- NHÂN VIÊN chỉ đọc món đang bán; thao tác ghi trả 403.
+- Tìm kiếm và lọc trả đúng kết quả.
 - Không xoá được loại còn món; món đã dùng trong đơn cũ không bị xoá cứng.
 
 **Kiểm thử:** B1-B5.
 
 ## 7. M3. Ca làm việc
 
-**Mục tiêu.** Mở và đóng ca đúng; mỗi người chỉ có một ca OPEN.
+**Mục tiêu.** Mở ca, đóng ca và chốt tiền mặt đúng.
 
 **Việc cần làm**
 
-- Thêm `Shift` vào `cafe`.
+- Thêm `Shift` với `opening_cash`, `closing_cash`, `expected_cash`,
+  `cash_difference`.
 - Làm `/shifts/current/`, `/shifts/open/`, `/shifts/{id}/close/`.
-- Mở ca khoá dòng User để chặn hai ca OPEN.
-- Chủ ca đóng ca; ADMIN được đóng thay; QUẢN LÝ chỉ xem danh sách ca.
-- Khi đóng ca, lưu `closing_cash`, `expected_cash`, `cash_difference` và `closed_at`.
-- Tạo lỗi 409 khi mở ca lần hai hoặc đóng ca không phải ca OPEN.
+- Chặn hai ca OPEN của một người dùng.
+- Chỉ chủ ca hoặc ADMIN đóng được ca.
 
 **Đạt khi**
 
-- Mở ca 100.000đ; mở lần hai trả 409.
-- Chưa có ca OPEN, `/shifts/current/` trả `null`.
-- Đóng ca với tiền mặt thực đếm; response có tiền mặt dự kiến và chênh lệch.
-- Không thể đóng ca của người khác nếu không phải ADMIN.
+- Mở ca 100.000đ thành công; mở ca lần hai trả 409.
+- Đóng ca chưa có đơn: tiền mặt dự kiến bằng tiền đầu ca, chênh lệch đúng.
+- Người không phải chủ ca và không phải ADMIN không đóng được ca.
 
 **Kiểm thử:** C1-C3.
 
-## 8. M4. Đơn tại quầy, thanh toán, khuyến mãi
+## 8. M4. Đơn tại quầy
 
-**Mục tiêu.** Giỏ món ở desktop; bấm thanh toán tạo đúng một đơn đã thanh toán; mã
-khuyến mãi và giảm giá trực tiếp hoạt động.
+**Mục tiêu.** Giỏ món ở desktop; bấm thanh toán tạo đúng một đơn đã thanh toán.
 
 **Việc cần làm**
 
-- Thêm `PromotionCode`, `Order`, `OrderItem`.
-- Làm `POST /api/orders/` nhận `items`, phương thức, tiền nhận, mã hoặc giảm tay.
-- Kiểm tra người dùng có ca OPEN; món đang bán; quantity dương; items không rỗng.
-- Lấy giá từ DB, tính subtotal; không nhận giá hoặc tổng tiền từ client.
-- Áp mã hoặc giảm trực tiếp; một nguồn giảm duy nhất; tăng `used_count` khi thành công.
-- Sinh `invoice_number` dạng `INV-YYYYMMDD-000001`; lưu `paid_at`.
-- Làm `GET /api/orders/`, `GET /api/orders/{id}/`; nhân viên chỉ thấy đơn của mình.
-- Không làm endpoint mở đơn nháp, sửa dòng, huỷ hoặc hoàn tiền.
-- Thêm dữ liệu mẫu khuyến mãi.
+- Thêm `Order` và `OrderItem`, không có trường giảm giá.
+- Làm `POST /api/orders/` nhận danh sách món và thông tin thanh toán.
+- Backend lấy giá hiện tại, tính tổng tiền và cấp số hoá đơn.
+- Chỉ người có ca OPEN được tạo đơn.
+- Không làm huỷ đơn, hoàn tiền hoặc sửa đơn sau khi tạo.
 
 **Đạt khi**
 
-- Chưa mở ca, POST `/api/orders/` trả 409.
-- Đơn 2 Cà phê sữa và 1 Croissant bơ: subtotal 115.000đ.
-- Dùng `CHAO2026`: giảm 11.500đ, total 103.500đ.
-- Tiền mặt nhận 200.000đ: tiền thừa 96.500đ; chuyển khoản không cần tiền thừa.
-- Mã sai hoặc hết hạn trả 400; mã và giảm tay cùng lúc trả 400.
-- STAFF gửi giảm tay trả 403.
-- Mỗi request thành công tạo đúng một Order; bấm hai lần không tạo hai đơn nếu nút
-  thanh toán đã bị khoá.
-- Không có trạng thái OPEN; đơn tạo xong là đơn đã thanh toán.
+- Đơn 2 Cà phê sữa và 1 Croissant bơ có tổng 115.000đ.
+- Tiền mặt nhận 200.000đ trả tiền thừa 85.000đ.
+- Chưa có ca OPEN thì POST trả 409.
+- Mỗi lần POST thành công tạo đúng một Order và một số hoá đơn.
+- Không còn endpoint huỷ, hoàn tiền hoặc sửa dòng món.
 
-**Kiểm thử:** D1-D11.
+**Kiểm thử:** D1-D7.
 
 ## 9. M5. Kho và nhật ký
 
-**Mục tiêu.** Quản lý tồn kho thủ công và ghi nhật ký thao tác.
+**Mục tiêu.** Quản lý nguyên liệu, điều chỉnh tồn thủ công và ghi nhật ký.
 
 **Việc cần làm**
 
-- Tạo app `inventory` với `Ingredient`, `StockMovement`.
-- Làm CRUD nguyên liệu, điều chỉnh tồn bằng `new_stock` và `reason`, xem lịch sử.
-- Khi điều chỉnh, tính `delta = new_stock - current_stock`; lưu StockMovement và cập
-  nhật tồn trong cùng transaction.
-- Không làm công thức món, không tự trừ kho khi bán.
-- Tạo app `audit` với `AuditLog`, ghi các sự kiện đăng nhập, đăng ký, duyệt, sửa thực
-  đơn, khuyến mãi, kho, ca và tạo đơn.
-- Làm `GET /api/audit-logs/` cho QUẢN LÝ/ADMIN.
-- Không ghi mật khẩu hoặc token vào mô tả.
+- Thêm `Ingredient` và `StockMovement`.
+- Làm CRUD nguyên liệu và điều chỉnh tồn bằng `new_stock` kèm lý do.
+- Thêm `AuditLog` và ghi các thao tác trọng yếu.
+- Làm `/api/audit-logs/` cho QUẢN LÝ/ADMIN.
 
 **Đạt khi**
 
-- Điều chỉnh Sữa tươi 1000 lên 1200 tạo movement +200.
-- Tồn dưới ngưỡng hiện cảnh báo; không cho tồn âm.
-- Mọi thay đổi đơn, kho, tài khoản quan trọng có AuditLog.
-- STAFF gọi audit hoặc kho trả 403.
+- Điều chỉnh Sữa tươi từ 1000 lên 1200 tạo movement +200.
+- Không cho tồn âm và có cảnh báo dưới ngưỡng.
+- Bán một món không làm thay đổi tồn kho.
+- STAFF không xem được kho hoặc nhật ký.
 
-**Kiểm thử:** E1-E5, G1-G3.
+**Kiểm thử:** E1-E4, G1-G2.
 
 ## 10. M6. Báo cáo và Excel
 
-**Mục tiêu.** Báo cáo đúng doanh thu, món bán chạy, biểu đồ và tệp Excel.
+**Mục tiêu.** Báo cáo doanh thu theo ngày, theo loại, món bán chạy và xuất Excel.
 
 **Việc cần làm**
 
-- Viết service báo cáo trong `cafe/services.py`.
+- Làm `/reports/summary/`, `/reports/revenue-by-day/`,
+  `/reports/top-items/`, `/reports/by-category/`, `/reports/export/`.
 - Lọc theo `paid_at` trong khoảng ngày Việt Nam.
-- `GET /api/reports/summary/` trả doanh thu, số đơn, trung bình, giảm giá, doanh thu
-  tiền mặt, chuyển khoản và doanh thu ngày.
-- `GET /api/reports/top-items/` gom theo tên món snapshot, số lượng và doanh thu.
-- `GET /api/reports/export.xlsx` tạo ba sheet bằng openpyxl.
-- Viết thêm endpoint trống nếu không có dữ liệu; không trả lỗi 500.
+- Xuất Excel bằng openpyxl.
 
 **Đạt khi**
 
-- Sau giao dịch mẫu: doanh thu 103.500đ, 1 đơn, giảm 11.500đ.
-- Đổi khoảng ngày làm số liệu đổi đúng.
-- Top món: Cà phê sữa 2, Croissant bơ 1.
-- Excel mở được, có ba sheet và số khớp API.
+- Sau giao dịch mẫu, doanh thu là 115.000đ.
+- Doanh thu ngày, theo loại và món bán chạy khớp đơn thật.
 - STAFF gọi báo cáo trả 403.
+- Excel mở được và số liệu khớp API.
 
 **Kiểm thử:** F1-F5.
 
 ## 11. M7. Desktop lõi
 
-**Mục tiêu.** Chạy được luồng đăng nhập, mở ca, chọn món, thanh toán, xem hoá đơn
-và lưu PDF.
+**Mục tiêu.** Chạy được đăng nhập, mở ca, chọn món, thanh toán và lưu PDF.
 
 **Việc cần làm**
 
-- Tạo `desktop/api.py`, `desktop/config.py`, `desktop/app.py`.
-- Dùng Tk/ttk với style nền sáng tự định nghĩa; làm màn hình đăng nhập và đăng ký.
-- Sau đăng nhập, dựng tab theo vai trò.
-- Làm tab Bán hàng: danh sách món, giỏ món trong RAM, sửa số lượng, ghi chú, tổng
-  tạm tính, nút thanh toán.
-- Hộp thoại thanh toán: CASH hoặc BANK_TRANSFER, tiền nhận, mã, giảm tay.
-- Gửi một request `POST /orders/`; khoá nút trong lúc gửi; thành công thì xoá giỏ,
-  hiện hoá đơn, cho lưu PDF.
-- Làm khu vực mở ca, đóng ca. Nếu chưa có ca, chặn thanh toán và hướng dẫn mở ca.
-- Tạo PDF bằng ReportLab với font DejaVuSans.
-- Gặp 401 thì quay về đăng nhập; gặp lỗi hiển thị thông báo tiếng Việt.
+- Tạo `desktop/api_client.py` dùng requests và token trong RAM.
+- Làm màn hình đăng nhập, đăng ký, mở ca.
+- Làm tab bán hàng: chọn món, giỏ món trong RAM, thanh toán.
+- Làm tab lịch sử đơn và xuất hoá đơn PDF.
+- Không lưu token ra tệp; không lưu giỏ món ra tệp.
 
 **Đạt khi**
 
-- Đăng nhập STAFF, mở ca 100.000đ, mở app không lỗi.
-- Thêm 2 Cà phê sữa và 1 Croissant bơ; thanh toán CASH 200.000đ.
-- Hoá đơn hiện 115.000đ, giảm 11.500đ, còn 103.500đ, thừa 96.500đ.
-- Lưu PDF và mở được, tiếng Việt có dấu.
-- Sau thanh toán giỏ trống; lịch sử đơn có đơn mới.
-- Chưa mở ca thì không gửi được thanh toán.
+- Đăng nhập STAFF, mở ca và bán một đơn thành công.
+- Sau thanh toán, giỏ món trống và lịch sử đơn có đơn mới.
+- Xuất PDF mở được, tiếng Việt hiển thị đúng dấu.
+- Đóng app trước khi thanh toán thì giỏ món mất.
 
-**Kiểm thử:** C4-C6, D1-D5, G4-G6.
+**Kiểm thử:** C4-C5, D1-D5, H1-H4.
 
-## 12. M8. Các tab còn lại, installer, kiểm thử, báo cáo
+## 12. M8. Giao diện còn lại và đóng gói
 
-**Mục tiêu.** Ứng dụng đủ màn hình theo vai trò, cài được trên Windows và có bằng
-chứng nộp bài.
+**Mục tiêu.** Hoàn thiện giao diện theo vai trò và có bộ cài Windows.
 
 **Việc cần làm**
 
-- Tab Thực đơn cho QUẢN LÝ/ADMIN: tìm kiếm, lọc, thêm, sửa, ngừng bán.
-- Tab Kho: danh sách, điều chỉnh tồn, lịch sử.
-- Tab Nhật ký cho QUẢN LÝ/ADMIN.
-- Tab Báo cáo: biểu đồ matplotlib, bảng tổng hợp, nút xuất Excel.
-- Tab Tài khoản: danh sách, tạo, sửa, duyệt, khoá, reset mật khẩu.
-- Tab Lịch sử đơn: lọc ngày, xem chi tiết, mở PDF nếu đã lưu.
-- Sửa lỗi giao diện: font, khoảng cách, bảng cuộn, nút không bị cắt.
-- Tạo `server_main.py` dùng Waitress, chạy migration khi khởi động.
-- Build `CafeTLU-Server.exe` và `CafeTLU.exe` bằng PyInstaller trên Windows.
-- Tạo `installer/cafetlu.iss` với Inno Setup; tạo shortcut khởi động server rồi desktop.
-- Chạy toàn bộ [TEST_CHECKLIST.md](TEST_CHECKLIST.md).
-- Chụp ảnh các bước chính, viết báo cáo theo mẫu, ghi rõ giới hạn.
-- Kiểm tra app khi backend chưa chạy; hiển thị lỗi hướng dẫn thay vì treo.
+- Làm tab Thực đơn, Kho, Báo cáo, Nhật ký, Tài khoản.
+- Chỉ hiện tab theo vai trò.
+- Build backend bằng PyInstaller trên Windows.
+- Tạo `CafeTLU-Server.exe` và `CafeTLU.exe`.
+- Dùng Inno Setup tạo bộ cài và shortcut khởi động.
+- Chạy checklist kiểm thử trên Windows.
 
 **Đạt khi**
 
-- `staff` không thấy tab quản lý; `manager` thấy Kho, Báo cáo, Nhật ký; `admin` thấy
-  cả Tài khoản.
-- ADMIN duyệt được tài khoản tự đăng ký.
-- Báo cáo và Excel đúng.
-- Cài installer trên Windows, chạy shortcut, đăng nhập, bán hàng, lưu PDF, đóng ca.
-- Không có mật khẩu thật trong mã nguồn, báo cáo hoặc installer.
+- Mỗi vai trò chỉ thấy tab phù hợp.
+- Bộ cài Windows chạy được; backend và desktop cùng hoạt động.
+- Checklist không còn mục bắt buộc nào chưa đạt.
+- Báo cáo có ảnh chụp đầy đủ.
 
-**Kiểm thử:** G7-G9.
+**Kiểm thử:** G3-G8.
 
-## 13. Phần mở rộng
+## 13. Nếu trễ tiến độ
 
-Ba phần mở rộng đã chốt nằm ngay trong các mốc:
-
-- Tự đăng ký chờ duyệt ở M1, giao diện duyệt ở M8.
-- AuditLog ở M5, giao diện xem ở M8.
-- Hoá đơn PDF ở M7.
-
-Không thêm ảnh món, sao lưu, phục hồi hoặc cổng thanh toán trong phạm vi này.
-
-## 14. Nếu trễ tiến độ
-
-- Hết ngày 1 mà M1-M3 chưa xong: dừng mọi trang trí, chỉ làm API và kiểm tra bằng curl.
-- Hết ngày 2 mà checkout chưa xong: cắt giao diện quản lý, giữ bán hàng, ca, báo cáo.
-- Hết ngày 2 mà desktop chưa chạy: bỏ tab phụ, chỉ giữ đăng nhập, bán hàng, hoá đơn.
-- Không cắt: đăng nhập, thực đơn, ca, checkout, báo cáo, đóng gói.
-- Không thêm lại bàn, đơn nháp, huỷ, hoàn tiền hoặc định lượng kho để "cho đẹp".
-
-## 15. Những điều nên tránh
-
-- Không tạo `DiningTable`, `table`, `service_type` hoặc API `/tables/`.
-- Không để client tự tính tổng tiền rồi gửi lên server.
-- Không lưu giỏ món trên server.
-- Không thêm trạng thái OPEN cho Order.
-- Không thêm huỷ đơn hoặc hoàn tiền khi chưa thống nhất lại.
-- Không trừ kho tự động; kho chỉ là số liệu quản lý thủ công.
-- Không build installer trên macOS rồi mong chạy trên Windows.
-- Không cam kết bộ cài tự cài MySQL; MySQL cài riêng.
-- Không commit `.env` hoặc mật khẩu thật.
-- Không làm installer trước khi backend và desktop chạy ổn định.
-
-## 16. Bắt đầu ngay
-
-Làm M0 trên máy Windows đích. Khi xong, gửi:
-
-1. Phiên bản Windows, Python, MySQL.
-2. Kết quả `python manage.py check`.
-3. Kết quả `GET /api/health/`.
-4. Cây thư mục và lỗi gặp phải.
-
-Tôi sẽ kiểm tra M0 trước khi bạn sang M1.
+- Hết ngày 1 mà M1-M2 chưa xong: dừng trang trí, chỉ làm API đúng checklist.
+- Hết ngày 2 mà M4 chưa xong: bỏ tab phụ, giữ bán hàng và báo cáo.
+- Không thêm lại bàn, khuyến mãi, huỷ, hoàn tiền, đơn nháp hoặc định lượng kho.
+- Không cắt đăng nhập, thực đơn, ca, thanh toán, báo cáo hoặc đóng gói.
+*** End Patch

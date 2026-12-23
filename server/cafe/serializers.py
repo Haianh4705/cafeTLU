@@ -1,0 +1,94 @@
+from django.contrib.auth.password_validation import validate_password
+from rest_framework import serializers
+from rest_framework.authtoken.models import Token
+
+from .models import User
+
+
+class UserSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = User
+        fields = [
+            "id",
+            "username",
+            "full_name",
+            "email",
+            "phone",
+            "role",
+            "is_active",
+        ]
+
+
+class RegisterSerializer(serializers.ModelSerializer):
+    password = serializers.CharField(write_only=True)
+
+    class Meta:
+        model = User
+        fields = ["username", "password", "full_name", "email", "phone"]
+
+    def validate_password(self, value):
+        validate_password(value)
+        return value
+
+    def create(self, validated_data):
+        return User.objects.create_user(
+            is_active=False,
+            role=User.Role.STAFF,
+            **validated_data,
+        )
+
+
+class AdminUserSerializer(serializers.ModelSerializer):
+    password = serializers.CharField(write_only=True, required=False, min_length=8)
+
+    class Meta:
+        model = User
+        fields = [
+            "id",
+            "username",
+            "password",
+            "full_name",
+            "email",
+            "phone",
+            "role",
+            "is_active",
+        ]
+
+    def validate(self, attrs):
+        instance = getattr(self, "instance", None)
+        if instance and instance.pk:
+            next_role = attrs.get("role", instance.role)
+            next_active = attrs.get("is_active", instance.is_active)
+            if (
+                instance.role == User.Role.ADMIN
+                and instance.is_active
+                and (next_role != User.Role.ADMIN or not next_active)
+            ):
+                if not User.objects.filter(
+                    role=User.Role.ADMIN,
+                    is_active=True,
+                ).exclude(pk=instance.pk).exists():
+                    raise serializers.ValidationError(
+                        "Không thể khoá hoặc hạ vai trò ADMIN cuối cùng."
+                    )
+        return attrs
+
+    def create(self, validated_data):
+        password = validated_data.pop("password", None)
+        if not password:
+            raise serializers.ValidationError({"password": "Cần mật khẩu."})
+        user = User.objects.create_user(password=password, **validated_data)
+        Token.objects.get_or_create(user=user)
+        return user
+
+    def update(self, instance, validated_data):
+        password = validated_data.pop("password", None)
+        next_active = validated_data.get("is_active", instance.is_active)
+        for field, value in validated_data.items():
+            setattr(instance, field, value)
+        if password:
+            instance.set_password(password)
+        instance.save()
+        if password or not next_active:
+            Token.objects.filter(user=instance).delete()
+        return instance
