@@ -14,7 +14,7 @@ commit, kèm bốn quyết định sản phẩm và ba gói sửa A, B, C sau r�
 - Repo Git có commit nền `2e9f535`.
 - `server/` đã cấu hình MySQL, health API và app `cafe`.
 - `desktop/` và `packaging/` chưa có mã nguồn.
-- Test tự động cho M1 đến M4 chạy bằng `manage.py test cafe`, 96 test.
+- Test tự động cho M1 đến M5 chạy bằng `manage.py test cafe`, 125 test.
 - MySQL đã nạp bảng múi giờ (`mysql_tzinfo_to_sql`), `CONVERT_TZ` chạy đúng.
 - Repo đẩy lên GitHub `Haianh4705/cafeTLU` ở nhánh `v2.1-rewrite`.
 
@@ -36,7 +36,7 @@ commit, kèm bốn quyết định sản phẩm và ba gói sửa A, B, C sau r�
 | M2 | Hoàn tất | Loại món và món, tìm kiếm, lọc, ngừng bán; có `seed_data`. |
 | M3 | Hoàn tất | Mở ca, đóng ca, chốt tiền mặt, chặn hai ca OPEN. |
 | M4 | Hoàn tất | Tạo đơn đã thanh toán, số hoá đơn, chống bấm đôi, phân quyền xem đơn. |
-| M5 | Chưa bắt đầu | |
+| M5 | Hoàn tất | Nguyên liệu, điều chỉnh tồn, lịch sử kho, nhật ký thao tác. |
 | M6 | Chưa bắt đầu | |
 | M7 | Chưa bắt đầu | |
 | M8 | Chưa bắt đầu | |
@@ -84,7 +84,20 @@ commit, kèm bốn quyết định sản phẩm và ba gói sửa A, B, C sau r�
 - Đơn CASH được cộng vào `expected_cash` khi đóng ca; chuyển khoản thì không.
 - NHÂN VIÊN chỉ thấy đơn của mình; PATCH, PUT, DELETE trả 405.
 
-Bước tiếp theo là M5. Kho và nhật ký.
+## Kết quả M5
+
+- `GET /api/ingredients/` cho QUẢN LÝ, ADMIN; NHÂN VIÊN nhận 403.
+- `POST /api/ingredients/{id}/adjust/` đặt tồn mới kèm lý do, ghi `StockMovement`
+  với delta và người làm. Sữa tươi 1000 lên 1200 tạo movement +200.
+- Tồn âm trả 400; tồn dưới ngưỡng có `low_stock: true`.
+- Bán món không đổi tồn kho và không tạo movement.
+- `seed_data` tạo 9 nguyên liệu mẫu khi bảng trống, chạy lại không ghi đè tồn.
+- `AuditLog` ghi LOGIN, REGISTER, USER_APPROVE, USER_LOCK, USER_ROLE,
+  PASSWORD_RESET, USER_DELETE, SHIFT_OPEN, SHIFT_CLOSE, ORDER_CREATE. Gửi lại
+  cùng `request_id` không ghi thêm ORDER_CREATE. Không ghi mật khẩu hay token.
+- `GET /api/audit-logs/` cho QUẢN LÝ, ADMIN; chỉ đọc.
+
+Bước tiếp theo là M6. Báo cáo và xuất Excel.
 
 ## Nhật ký
 
@@ -110,3 +123,5 @@ Bước tiếp theo là M5. Kho và nhật ký.
   khoá 5 phút trả 429. Tổng 67 test xanh.
 - 23/12/2026. Hoàn tất M4. API đơn tại quầy, 29 test mới, tổng 96 test xanh, tích
   D1 và D3-D7. Thêm `Order.request_id` qua migration 0005.
+- 23/12/2026. Hoàn tất M5. Kho, điều chỉnh tồn, 9 nguyên liệu mẫu, nhật ký thao
+  tác và API nhật ký. Tổng 125 test xanh, tích E1-E3, G1, G2.

@@ -6,7 +6,17 @@ from rest_framework import serializers
 from rest_framework.authtoken.models import Token
 from rest_framework.validators import UniqueValidator
 
-from .models import Category, MenuItem, Order, OrderItem, Shift, User
+from .models import (
+    AuditLog,
+    Category,
+    Ingredient,
+    MenuItem,
+    Order,
+    OrderItem,
+    Shift,
+    StockMovement,
+    User,
+)
 
 
 class UserSerializer(serializers.ModelSerializer):
@@ -330,3 +340,97 @@ class OrderCreateSerializer(serializers.Serializer):
         attrs["total_amount"] = total
         attrs["request_id"] = request_id
         return attrs
+
+
+class IngredientSerializer(serializers.ModelSerializer):
+    name = serializers.CharField(
+        max_length=100,
+        validators=[
+            UniqueValidator(
+                queryset=Ingredient.objects.all(),
+                message="Nguyên liệu này đã tồn tại.",
+            )
+        ],
+    )
+    min_stock = serializers.DecimalField(
+        max_digits=12,
+        decimal_places=3,
+        min_value=0,
+    )
+    low_stock = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Ingredient
+        fields = [
+            "id",
+            "name",
+            "unit",
+            "current_stock",
+            "min_stock",
+            "is_active",
+            "low_stock",
+        ]
+        read_only_fields = ["current_stock"]
+
+    def get_low_stock(self, obj):
+        return obj.current_stock < obj.min_stock
+
+
+class StockMovementSerializer(serializers.ModelSerializer):
+    created_by_username = serializers.SerializerMethodField()
+
+    class Meta:
+        model = StockMovement
+        fields = [
+            "id",
+            "ingredient",
+            "delta",
+            "reason",
+            "created_by",
+            "created_by_username",
+            "created_at",
+        ]
+        read_only_fields = fields
+
+    def get_created_by_username(self, obj):
+        return obj.created_by.username if obj.created_by else None
+
+
+class StockAdjustSerializer(serializers.Serializer):
+    new_stock = serializers.DecimalField(
+        max_digits=12,
+        decimal_places=3,
+        min_value=0,
+        error_messages={"min_value": "Tồn mới phải là số không âm."},
+    )
+    reason = serializers.CharField(
+        max_length=255,
+        required=True,
+        allow_blank=False,
+        trim_whitespace=True,
+        error_messages={
+            "required": "Cần lý do điều chỉnh.",
+            "blank": "Cần lý do điều chỉnh.",
+        },
+    )
+
+
+class AuditLogSerializer(serializers.ModelSerializer):
+    actor_username = serializers.SerializerMethodField()
+
+    class Meta:
+        model = AuditLog
+        fields = [
+            "id",
+            "actor",
+            "actor_username",
+            "action",
+            "object_type",
+            "object_id",
+            "description",
+            "created_at",
+        ]
+        read_only_fields = fields
+
+    def get_actor_username(self, obj):
+        return obj.actor.username if obj.actor else None

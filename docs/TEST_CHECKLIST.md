@@ -3,8 +3,9 @@
 Chạy backend từ `server/` và dùng dữ liệu mẫu trong [ROADMAP.md](ROADMAP.md), mục 3.
 Đánh dấu mục đạt sau khi quan sát kết quả thật.
 
-A, B, C và D1, D3 đến D7 đã kiểm bằng curl đến 23/12/2026. B5 và D2 còn chờ giao
-diện desktop ở M7 nên chưa tích.
+A, B, C, D1, D3 đến D7, E1 đến E3, G1 và G2 đã kiểm bằng curl đến 23/12/2026.
+B5, D2, E4, F5 còn chờ giao diện desktop ở M7 nên chưa tích dù phần API của E4 và
+F5 đã đạt.
 
 ## A. Nền và tài khoản
 
@@ -43,9 +44,9 @@ diện desktop ở M7 nên chưa tích.
 
 ## E. Kho
 
-- [ ] **E1.** Điều chỉnh Sữa tươi từ 1000 lên 1200 tạo movement +200.
-- [ ] **E2.** Không cho tồn âm; tồn dưới ngưỡng có cảnh báo.
-- [ ] **E3.** Bán một món không làm thay đổi tồn kho.
+- [x] **E1.** Điều chỉnh Sữa tươi từ 1000 lên 1200 tạo movement +200.
+- [x] **E2.** Không cho tồn âm; tồn dưới ngưỡng có cảnh báo.
+- [x] **E3.** Bán một món không làm thay đổi tồn kho.
 - [ ] **E4.** STAFF không thấy tab Kho và gọi API kho trả 403.
 
 ## F. Báo cáo và Excel
@@ -58,8 +59,8 @@ diện desktop ở M7 nên chưa tích.
 
 ## G. Nhật ký, giao diện và bộ cài
 
-- [ ] **G1.** AuditLog có sự kiện đăng nhập, đăng ký, duyệt và khoá tài khoản.
-- [ ] **G2.** AuditLog có sự kiện mở ca, đóng ca và tạo đơn.
+- [x] **G1.** AuditLog có sự kiện đăng nhập, đăng ký, duyệt và khoá tài khoản.
+- [x] **G2.** AuditLog có sự kiện mở ca, đóng ca và tạo đơn.
 - [ ] **G3.** STAFF không xem được nhật ký; nhật ký không chứa mật khẩu hoặc token.
 - [ ] **G4.** Desktop chỉ hiện tab phù hợp với vai trò.
 - [ ] **G5.** Giỏ món nằm trong RAM; đóng app trước thanh toán làm mất giỏ.

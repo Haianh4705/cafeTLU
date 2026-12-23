@@ -183,6 +183,20 @@ Quy tắc:
 
 Tồn kho dùng `Decimal(12,3)`. Không có công thức món và không tự trừ kho khi bán.
 
+- `GET /api/ingredients/` gồm cả nguyên liệu đã ngừng dùng, sắp theo tên. Mỗi dòng
+  có `id`, `name`, `unit`, `current_stock`, `min_stock`, `is_active`, `low_stock`.
+- `low_stock` đúng khi `current_stock < min_stock`, dùng làm cảnh báo dưới ngưỡng.
+- `POST` tạo nguyên liệu với `name`, `unit`, `min_stock`, `is_active`; tồn bắt đầu
+  0. `current_stock` chỉ đọc, PATCH gửi kèm bị bỏ qua.
+- `DELETE /api/ingredients/{id}/` là ngừng dùng, đặt `is_active=false`, trả 204.
+- `POST /api/ingredients/{id}/adjust/` nhận `{"new_stock": "1200.000", "reason": "Nhập thêm"}`.
+  `new_stock` là số không âm, `reason` bắt buộc. Trong cùng giao dịch, tồn được
+  đặt bằng `new_stock` và một `StockMovement` ghi `delta = new_stock - tồn cũ`.
+  Trả 200 kèm nguyên liệu đã cập nhật. Không ghi gì khi 400.
+- `GET /api/ingredients/{id}/movements/` trả lịch sử mới nhất trước, mỗi dòng có
+  `delta`, `reason`, `created_by`, `created_by_username`, `created_at`.
+- Mọi thao tác kho chỉ QUẢN LÝ và ADMIN; NHÂN VIÊN nhận 403.
+
 ## 8. Báo cáo và nhật ký
 
 | Method | Path | Quyền | Mục đích |
@@ -196,6 +210,14 @@ Tồn kho dùng `Decimal(12,3)`. Không có công thức món và không tự tr
 
 `date_from`, `date_to` dùng `YYYY-MM-DD` theo ngày Việt Nam. Báo cáo tính tất cả
 Order trong khoảng ngày. Không có mục giảm giá.
+
+`GET /api/audit-logs/` trả nhật ký mới nhất trước, mỗi dòng gồm `id`, `actor`,
+`actor_username`, `action`, `object_type`, `object_id`, `description`,
+`created_at`. Các hành động được ghi: `LOGIN`, `REGISTER`, `USER_APPROVE`,
+`USER_LOCK`, `USER_ROLE`, `PASSWORD_RESET`, `USER_DELETE`, `SHIFT_OPEN`,
+`SHIFT_CLOSE`, `ORDER_CREATE`. Mô tả không chứa mật khẩu, token hay hash. Gửi lại
+cùng `request_id` không ghi thêm `ORDER_CREATE`. Chỉ QUẢN LÝ và ADMIN đọc được,
+không có route ghi.
 
 ## 9. Endpoint không tồn tại
 

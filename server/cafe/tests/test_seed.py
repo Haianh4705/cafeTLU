@@ -3,7 +3,7 @@ from io import StringIO
 from django.core.management import call_command
 from django.test import TestCase
 
-from cafe.models import Category, MenuItem, User
+from cafe.models import Category, Ingredient, MenuItem, User
 
 
 class SeedDataTests(TestCase):
@@ -40,4 +40,22 @@ class SeedDataTests(TestCase):
         self.assertEqual(
             str(MenuItem.objects.get(name="Trà đào").price),
             "5000.00",
+        )
+
+    def test_creates_demo_ingredients(self):
+        self.seed()
+        self.assertEqual(Ingredient.objects.count(), 9)
+        milk = Ingredient.objects.get(name="Sữa tươi")
+        self.assertEqual(milk.unit, "ml")
+        self.assertEqual(str(milk.current_stock), "1000.000")
+        self.assertEqual(str(milk.min_stock), "200.000")
+
+    def test_rerun_keeps_changed_stock(self):
+        self.seed()
+        Ingredient.objects.filter(name="Sữa tươi").update(current_stock="777.000")
+        self.seed()
+        self.assertEqual(Ingredient.objects.count(), 9)
+        self.assertEqual(
+            str(Ingredient.objects.get(name="Sữa tươi").current_stock),
+            "777.000",
         )

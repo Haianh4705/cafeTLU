@@ -15,20 +15,35 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.authtoken.models import Token
 
+from .audit import log_action
 from .permissions import IsAdmin, IsManagerOrAdmin
 from .serializers import (
     AdminUserSerializer,
+    AuditLogSerializer,
     CategorySerializer,
     CloseShiftSerializer,
+    IngredientSerializer,
     MenuItemSerializer,
     OpenShiftSerializer,
     OrderCreateSerializer,
     OrderSerializer,
     RegisterSerializer,
     ShiftSerializer,
+    StockAdjustSerializer,
+    StockMovementSerializer,
     UserSerializer,
 )
-from .models import Category, MenuItem, Order, OrderItem, Shift, User
+from .models import (
+    AuditLog,
+    Category,
+    Ingredient,
+    MenuItem,
+    Order,
+    OrderItem,
+    Shift,
+    StockMovement,
+    User,
+)
 
 
 class HealthView(APIView):
@@ -90,6 +105,13 @@ class LoginView(APIView):
             )
         cache.delete(failure_key)
         token, _ = Token.objects.get_or_create(user=user)
+        log_action(
+            user,
+            "LOGIN",
+            "User",
+            str(user.id),
+            f"Đăng nhập {user.username}",
+        )
         return Response({"token": token.key, "user": UserSerializer(user).data})
 
 
@@ -119,6 +141,13 @@ class RegisterView(APIView):
         serializer = RegisterSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
+        log_action(
+            user,
+            "REGISTER",
+            "User",
+            str(user.id),
+            f"Tự đăng ký {user.username}",
+        )
         return Response(UserSerializer(user).data, status=status.HTTP_201_CREATED)
 
 
@@ -128,6 +157,39 @@ class UserViewSet(viewsets.ModelViewSet):
     serializer_class = AdminUserSerializer
     http_method_names = ["get", "post", "patch", "delete", "head", "options"]
 
+    def update(self, request, *args, **kwargs):
+        user = self.get_object()
+        was_active = user.is_active
+        old_role = user.role
+        response = super().update(request, *args, **kwargs)
+        if response.status_code == status.HTTP_200_OK:
+            user.refresh_from_db()
+            if not was_active and user.is_active:
+                log_action(
+                    request.user,
+                    "USER_APPROVE",
+                    "User",
+                    str(user.id),
+                    f"Duyệt tài khoản {user.username}",
+                )
+            if was_active and not user.is_active:
+                log_action(
+                    request.user,
+                    "USER_LOCK",
+                    "User",
+                    str(user.id),
+                    f"Khoá tài khoản {user.username}",
+                )
+            if old_role != user.role:
+                log_action(
+                    request.user,
+                    "USER_ROLE",
+                    "User",
+                    str(user.id),
+                    f"{user.username}: {old_role} -> {user.role}",
+                )
+        return response
+
     def destroy(self, request, *args, **kwargs):
         user = self.get_object()
         if user.role == User.Role.ADMIN or user.shifts.exists():
@@ -135,6 +197,13 @@ class UserViewSet(viewsets.ModelViewSet):
                 {"detail": "Không xoá được tài khoản ADMIN hoặc tài khoản đã có ca."},
                 status=status.HTTP_409_CONFLICT,
             )
+        log_action(
+            request.user,
+            "USER_DELETE",
+            "User",
+            str(user.id),
+            f"Xoá tài khoản {user.username}",
+        )
         user.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
@@ -155,6 +224,13 @@ class UserViewSet(viewsets.ModelViewSet):
         user.set_password(password)
         user.save(update_fields=["password"])
         Token.objects.filter(user=user).delete()
+        log_action(
+            request.user,
+            "PASSWORD_RESET",
+            "User",
+            str(user.id),
+            f"Đặt lại mật khẩu {user.username}",
+        )
         return Response({"detail": "Đã đặt lại mật khẩu."})
 
 
@@ -309,6 +385,13 @@ class ShiftViewSet(viewsets.ReadOnlyModelViewSet):
                     {"detail": "Bạn đang có ca mở. Hãy đóng ca trước."},
                     status=status.HTTP_409_CONFLICT,
                 )
+            log_action(
+                request.user,
+                "SHIFT_OPEN",
+                "Shift",
+                str(shift.id),
+                f"Mở ca #{shift.id}, tiền đầu ca {shift.opening_cash}",
+            )
         return Response(
             ShiftSerializer(shift).data,
             status=status.HTTP_201_CREATED,
@@ -345,6 +428,13 @@ class ShiftViewSet(viewsets.ReadOnlyModelViewSet):
             shift.cash_difference = closing_cash - expected_cash
             shift.note = serializer.validated_data.get("note", "")
             shift.save()
+            log_action(
+                request.user,
+                "SHIFT_CLOSE",
+                "Shift",
+                str(shift.id),
+                f"Đóng ca #{shift.id}, chênh lệch {shift.cash_difference}",
+            )
         return Response(ShiftSerializer(shift).data)
 
 
@@ -443,8 +533,69 @@ class OrderViewSet(
                     raise
                 continue
             order = self.get_queryset().get(pk=order.pk)
+            log_action(
+                request.user,
+                "ORDER_CREATE",
+                "Order",
+                str(order.id),
+                f"{order.invoice_number}, tổng {order.total_amount}",
+            )
             return Response(
                 OrderSerializer(order).data,
                 status=status.HTTP_201_CREATED,
             )
 
+
+class IngredientViewSet(viewsets.ModelViewSet):
+    queryset = Ingredient.objects.all()
+    serializer_class = IngredientSerializer
+
+    def get_permissions(self):
+        return [IsManagerOrAdmin()]
+
+    def get_queryset(self):
+        return Ingredient.objects.all().order_by("name", "id")
+
+    def destroy(self, request, *args, **kwargs):
+        ingredient = self.get_object()
+        ingredient.is_active = False
+        ingredient.save(update_fields=["is_active"])
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+    @action(detail=True, methods=["post"], url_path="adjust")
+    def adjust(self, request, pk=None):
+        serializer = StockAdjustSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        new_stock = serializer.validated_data["new_stock"]
+        reason = serializer.validated_data["reason"]
+        with transaction.atomic():
+            ingredient = get_object_or_404(
+                Ingredient.objects.select_for_update(),
+                pk=pk,
+            )
+            delta = new_stock - ingredient.current_stock
+            ingredient.current_stock = new_stock
+            ingredient.save(update_fields=["current_stock"])
+            StockMovement.objects.create(
+                ingredient=ingredient,
+                delta=delta,
+                reason=reason,
+                created_by=request.user,
+            )
+        return Response(IngredientSerializer(ingredient).data)
+
+    @action(detail=True, methods=["get"], url_path="movements")
+    def movements(self, request, pk=None):
+        ingredient = get_object_or_404(Ingredient, pk=pk)
+        movements = (
+            StockMovement.objects.filter(ingredient=ingredient)
+            .select_related("created_by")
+            .order_by("-created_at", "-id")
+        )
+        return Response(StockMovementSerializer(movements, many=True).data)
+
+
+class AuditLogViewSet(viewsets.ReadOnlyModelViewSet):
+    permission_classes = [IsManagerOrAdmin]
+    queryset = AuditLog.objects.select_related("actor").order_by("-created_at", "-id")
+    serializer_class = AuditLogSerializer

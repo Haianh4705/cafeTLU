@@ -21,7 +21,13 @@ backups/      dữ liệu làm việc, không đóng gói
 - Mỗi Order là một đơn đã thanh toán. Không có trạng thái OPEN, CANCELLED hoặc
   REFUNDED.
 - Giỏ món chỉ nằm trong RAM desktop.
-- Kho chỉ điều chỉnh thủ công, không tự trừ khi bán.
+- Kho chỉ điều chỉnh thủ công bằng `new_stock` kèm lý do, không tự trừ khi bán.
+  Mỗi lần điều chỉnh ghi `StockMovement` với `delta` và người làm.
+- `AuditLog` ghi `LOGIN`, `REGISTER`, `USER_APPROVE`, `USER_LOCK`, `USER_ROLE`,
+  `PASSWORD_RESET`, `USER_DELETE`, `SHIFT_OPEN`, `SHIFT_CLOSE`, `ORDER_CREATE`.
+  Không bao giờ ghi mật khẩu, token hay hash vào mô tả.
+- `seed_data` tạo 9 nguyên liệu mẫu khi bảng nguyên liệu trống, không ghi đè tồn
+  hay ngưỡng đã sửa.
 - Không có bàn, khuyến mãi, huỷ đơn, hoàn tiền, đơn nháp hoặc công thức món.
 - `Order.request_id` là khoá idempotency tuỳ chọn cho một lần thanh toán. Gửi lại
   cùng mã nhận đúng đơn cũ, không tạo đơn thứ hai.

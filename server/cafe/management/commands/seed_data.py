@@ -2,7 +2,7 @@ from decimal import Decimal
 
 from django.core.management.base import BaseCommand
 
-from cafe.models import Category, MenuItem, User
+from cafe.models import Category, Ingredient, MenuItem, User
 
 
 PASSWORD = "CafeTLU@2026"
@@ -25,6 +25,18 @@ ITEMS = [
     ("Bánh mì que", "Bánh ngọt", Decimal("25000")),
     ("Nước cam", "Nước ép", Decimal("50000")),
     ("Sinh tố xoài", "Nước ép", Decimal("55000")),
+]
+
+INGREDIENTS = [
+    ("Cà phê hạt", "g", Decimal("500"), Decimal("100")),
+    ("Sữa tươi", "ml", Decimal("1000"), Decimal("200")),
+    ("Đường", "g", Decimal("800"), Decimal("200")),
+    ("Trà lá", "g", Decimal("400"), Decimal("100")),
+    ("Đào ngâm", "g", Decimal("300"), Decimal("100")),
+    ("Bột mì", "g", Decimal("1000"), Decimal("200")),
+    ("Bơ", "g", Decimal("500"), Decimal("100")),
+    ("Cam", "quả", Decimal("30"), Decimal("5")),
+    ("Xoài", "g", Decimal("800"), Decimal("200")),
 ]
 
 
@@ -69,10 +81,22 @@ class Command(BaseCommand):
                 )
                 item_created += 1
 
+        ingredient_created = 0
+        if not Ingredient.objects.exists():
+            for name, unit, current_stock, min_stock in INGREDIENTS:
+                Ingredient.objects.create(
+                    name=name,
+                    unit=unit,
+                    current_stock=current_stock,
+                    min_stock=min_stock,
+                )
+                ingredient_created += 1
+
         self.stdout.write(
             f"Người dùng: tạo mới {user_created}. "
             f"Loại: tạo mới {category_created}. "
-            f"Món: tạo mới {item_created}."
+            f"Món: tạo mới {item_created}. "
+            f"Nguyên liệu: tạo mới {ingredient_created}."
         )
         if user_drift:
             self.stdout.write(
