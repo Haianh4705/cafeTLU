@@ -234,6 +234,22 @@ class ShiftPermissionTests(ShiftTestCase):
         self.assertEqual(filtered.status_code, 200)
         self.assertEqual([row["id"] for row in filtered.data], [closed_shift.id])
 
+    def test_invalid_list_filters_are_rejected(self):
+        for query in ({"status": "BOGUS"}, {"user": "abc"}):
+            response = self.manager.get("/api/shifts/", query)
+            self.assertEqual(response.status_code, 400)
+
+    def test_user_filter_matches_only_that_user(self):
+        Shift.objects.create(user=self.staff_user, opening_cash=Decimal("100000"))
+        Shift.objects.create(user=self.other_staff_user, opening_cash=Decimal("100000"))
+        response = self.manager.get(
+            "/api/shifts/",
+            {"user": str(self.staff_user.id)},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.data), 1)
+        self.assertEqual(response.data[0]["username"], "nhanvien")
+
     def test_current_requires_authentication(self):
         self.assertEqual(APIClient().get("/api/shifts/current/").status_code, 401)
 

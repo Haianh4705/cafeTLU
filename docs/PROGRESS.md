@@ -14,7 +14,7 @@ commit, kèm bốn quyết định sản phẩm và ba gói sửa A, B, C sau r�
 - Repo Git có commit nền `2e9f535`.
 - `server/` đã cấu hình MySQL, health API và app `cafe`.
 - `desktop/` và `packaging/` chưa có mã nguồn.
-- Test tự động cho M1 đến M6 chạy bằng `manage.py test cafe`, 146 test.
+- Test tự động cho M1 đến M6 chạy bằng `manage.py test cafe`, 155 test.
 - MySQL đã nạp bảng múi giờ (`mysql_tzinfo_to_sql`), `CONVERT_TZ` chạy đúng.
 - Repo đẩy lên GitHub `Haianh4705/cafeTLU` ở nhánh `v2.1-rewrite`.
 
@@ -139,3 +139,6 @@ Bước tiếp theo là M7. Desktop lõi.
   tác và API nhật ký. Tổng 125 test xanh, tích E1-E3, G1, G2.
 - 23/12/2026. Hoàn tất M6. Báo cáo doanh thu, biểu đồ theo ngày, top món, theo
   loại và xuất Excel. Thêm 21 test, tổng 146 test xanh, tích F1-F4.
+- 23/12/2026. Rà soát toàn bộ mã, sửa G1 đến G5: khoá đăng nhập theo tài khoản,
+  `request_id` khác nội dung trả 409, ô tên trong Excel ép kiểu chuỗi, bỏ PUT trên
+  loại, món, nguyên liệu, bộ lọc ca sai trả 400. Thêm README, tích G3, điền bảng H. Tổng 155 test xanh.

@@ -211,6 +211,24 @@ class MenuTests(TestCase):
         self.assertEqual(response.status_code, 204)
         self.assertFalse(Category.objects.filter(pk=empty.id).exists())
 
+    def test_put_is_not_allowed(self):
+        item = self.manager.put(
+            f"/api/items/{self.milk_coffee.id}/",
+            {
+                "category": self.coffee.id,
+                "name": self.milk_coffee.name,
+                "price": "41000",
+            },
+            format="json",
+        )
+        self.assertEqual(item.status_code, 405)
+        category = self.manager.put(
+            f"/api/categories/{self.coffee.id}/",
+            {"name": self.coffee.name, "description": ""},
+            format="json",
+        )
+        self.assertEqual(category.status_code, 405)
+
     def test_category_has_no_active_flag(self):
         response = self.manager.get("/api/categories/")
         self.assertEqual(response.status_code, 200)

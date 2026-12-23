@@ -215,12 +215,14 @@ def build_workbook(start_date, end_date, orders):
     sheet.append(["Món", "Số lượng", "Doanh thu"])
     for row in top_items_data(order_list):
         sheet.append([row["item_name"], row["quantity"], float(row["revenue"])])
+        sheet.cell(row=sheet.max_row, column=1).data_type = "s"
         sheet.cell(row=sheet.max_row, column=3).number_format = MONEY_FORMAT
 
     sheet = workbook.create_sheet("Theo loại")
     sheet.append(["Loại món", "Số lượng", "Doanh thu"])
     for row in by_category_data(order_list):
         sheet.append([row["category_name"], row["quantity"], float(row["revenue"])])
+        sheet.cell(row=sheet.max_row, column=1).data_type = "s"
         sheet.cell(row=sheet.max_row, column=3).number_format = MONEY_FORMAT
 
     return workbook

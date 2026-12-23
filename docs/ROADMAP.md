@@ -245,4 +245,3 @@ Bột mì 1000g, Bơ 500g, Cam 30 quả, Xoài 800g. Không tạo công thức m
 - Hết ngày 2 mà M4 chưa xong: bỏ tab phụ, giữ bán hàng và báo cáo.
 - Không thêm lại bàn, khuyến mãi, huỷ, hoàn tiền, đơn nháp hoặc định lượng kho.
 - Không cắt đăng nhập, thực đơn, ca, thanh toán, báo cáo hoặc đóng gói.
-*** End Patch

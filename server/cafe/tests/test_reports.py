@@ -374,6 +374,19 @@ class ExportTests(ReportTestCase):
         )
         self.assertNotIn("giảm giá", all_cells.lower())
 
+    def test_formula_like_names_are_stored_as_text(self):
+        MenuItem.objects.filter(pk=self.peach_tea.pk).update(name="=1+1")
+        Category.objects.filter(pk=self.tea.pk).update(name="=2+2")
+        response = self.manager.get("/api/reports/export/")
+        workbook = self.load(response)
+        found = {}
+        for sheet_name in ("Top món", "Theo loại"):
+            for row in workbook[sheet_name].iter_rows(min_row=2):
+                cell = row[0]
+                if str(cell.value) in {"=1+1", "=2+2"}:
+                    found[cell.value] = cell.data_type
+        self.assertEqual(found, {"=1+1": "s", "=2+2": "s"})
+
     def test_export_range_matches_api(self):
         query = {"date_from": "2026-12-23", "date_to": "2026-12-23"}
         response = self.manager.get("/api/reports/export/", query)

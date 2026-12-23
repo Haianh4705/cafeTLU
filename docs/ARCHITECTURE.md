@@ -43,6 +43,12 @@ backups/      dữ liệu làm việc, không đóng gói
   khoá bằng `is_active=false`.
 - Mỗi tài khoản một token, dùng chung giữa các lần đăng nhập. Desktop không gọi
   `/api/auth/refresh/`; gặp 401 thì quay về màn hình đăng nhập.
+- Bộ đếm đăng nhập sai gắn với `user.pk` khi tên đăng nhập khớp một tài khoản, nên
+  mọi cách viết hoa thường dùng chung một bộ đếm.
+- `request_id` trùng phải trùng cả nội dung đơn: danh sách món, số lượng, ghi chú,
+  phương thức, tiền nhận, tiền thừa và tham chiếu. Lệch một trường là 409.
+- Ô tên món và tên loại trong Excel bị ép kiểu chuỗi để không thành công thức.
+- Loại món, món và nguyên liệu không nhận PUT, chỉ POST, PATCH, DELETE.
 - `Shift.expected_cash` và `cash_difference` dùng `Decimal(14,2)` cho tổng tiền;
   các khoản tiền lẻ khác dùng `Decimal(10,2)`.
 - Một ca OPEN mỗi người là ràng buộc DB qua cột sinh `open_user` và unique index.
@@ -62,4 +68,3 @@ Làm theo [ROADMAP.md](ROADMAP.md): M0 → M1 → M2 → M3 → M4 → M5 → M6
 
 M0 tạo khung Django và health API. M1 thêm User và xác thực. Các mốc sau thêm thực
 đơn, ca, đơn, kho, nhật ký, báo cáo, desktop và bộ cài.
-*** End Patch

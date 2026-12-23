@@ -3,7 +3,7 @@
 Chạy backend từ `server/` và dùng dữ liệu mẫu trong [ROADMAP.md](ROADMAP.md), mục 3.
 Đánh dấu mục đạt sau khi quan sát kết quả thật.
 
-A, B, C, D1, D3 đến D7, E1 đến E3, F1 đến F4, G1 và G2 đã kiểm bằng curl đến
+A, B, C, D1, D3 đến D7, E1 đến E3, F1 đến F4, G1 đến G3 đã kiểm bằng curl đến
 23/12/2026. B5, D2, E4, F5 còn chờ giao diện desktop ở M7 nên chưa tích dù phần
 API của E4 và F5 đã đạt.
 
@@ -61,7 +61,7 @@ API của E4 và F5 đã đạt.
 
 - [x] **G1.** AuditLog có sự kiện đăng nhập, đăng ký, duyệt và khoá tài khoản.
 - [x] **G2.** AuditLog có sự kiện mở ca, đóng ca và tạo đơn.
-- [ ] **G3.** STAFF không xem được nhật ký; nhật ký không chứa mật khẩu hoặc token.
+- [x] **G3.** STAFF không xem được nhật ký; nhật ký không chứa mật khẩu hoặc token.
 - [ ] **G4.** Desktop chỉ hiện tab phù hợp với vai trò.
 - [ ] **G5.** Giỏ món nằm trong RAM; đóng app trước thanh toán làm mất giỏ.
 - [ ] **G6.** Xuất hoá đơn PDF mở được và tiếng Việt có dấu.
@@ -73,11 +73,10 @@ API của E4 và F5 đã đạt.
 
 | Nhóm | Kết quả | Ghi chú |
 |---|---|---|
-| A1-A8 |  |  |
-| B1-B5 |  |  |
-| C1-C3 |  |  |
-| D1-D7 |  |  |
-| E1-E4 |  |  |
-| F1-F5 |  |  |
-| G1-G9 |  |  |
-*** End Patch
+| A1-A8 | Đạt | curl thật ngày 23/12/2026 |
+| B1-B4 | Đạt | B5 chờ giao diện M7 |
+| C1-C3 | Đạt | curl thật ngày 23/12/2026 |
+| D1, D3-D7 | Đạt | D2 chờ desktop M7 |
+| E1-E3 | Đạt | E4 phần API 403 đạt, tab chờ M7 |
+| F1-F4 | Đạt | F5 phần API 403 đạt, tab chờ M7 |
+| G1-G3 | Đạt | G4 đến G9 thuộc M7, M8 |

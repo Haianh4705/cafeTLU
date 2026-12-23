@@ -275,6 +275,31 @@ class OrderIdempotencyTests(OrderTestCase):
         self.assertEqual(Order.objects.count(), 1)
         self.assertEqual(OrderItem.objects.count(), 2)
 
+    def test_same_request_id_with_different_items_conflicts(self):
+        first = self.post_order(self.staff, request_id="REQ-DIFF")
+        second = self.post_order(
+            self.staff,
+            items=[{"menu_item": self.milk_coffee.id, "quantity": 1}],
+            received_amount="50000.00",
+            request_id="REQ-DIFF",
+        )
+        self.assertEqual(first.status_code, 201)
+        self.assertEqual(second.status_code, 409)
+        self.assertEqual(Order.objects.count(), 1)
+        self.assertEqual(OrderItem.objects.count(), 2)
+
+    def test_same_request_id_with_different_payment_conflicts(self):
+        first = self.post_order(self.staff, request_id="REQ-PAY")
+        second = self.post_order(
+            self.staff,
+            payment_method="BANK_TRANSFER",
+            received_amount=None,
+            request_id="REQ-PAY",
+        )
+        self.assertEqual(first.status_code, 201)
+        self.assertEqual(second.status_code, 409)
+        self.assertEqual(Order.objects.count(), 1)
+
     def test_blank_request_id_does_not_deduplicate(self):
         first = self.post_order(self.staff, request_id="")
         second = self.post_order(self.staff, request_id="")

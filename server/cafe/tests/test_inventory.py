@@ -164,6 +164,14 @@ class IngredientCrudTests(InventoryTests):
         self.milk.refresh_from_db()
         self.assertEqual(self.milk.current_stock, Decimal("1000.000"))
 
+    def test_put_is_not_allowed(self):
+        response = self.manager.put(
+            f"/api/ingredients/{self.milk.id}/",
+            {"name": self.milk.name, "unit": "ml", "min_stock": "100"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 405)
+
     def test_delete_is_a_soft_delete(self):
         first = self.manager.delete(f"/api/ingredients/{self.milk.id}/")
         self.assertEqual(first.status_code, 204)

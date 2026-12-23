@@ -95,15 +95,20 @@ class LoginView(APIView):
         raw_password = data.get("password")
         username = raw_username.strip() if isinstance(raw_username, str) else ""
         password = raw_password if isinstance(raw_password, str) else ""
-        failure_key = f"login_failed:{username}"
-        if username and cache.get(failure_key, 0) >= LOGIN_MAX_FAILURES:
+        user = User.objects.filter(username=username).first()
+        if user is not None:
+            failure_key = f"login_failed:user:{user.pk}"
+        elif username:
+            failure_key = f"login_failed:name:{username.casefold()}"
+        else:
+            failure_key = None
+        if failure_key and cache.get(failure_key, 0) >= LOGIN_MAX_FAILURES:
             return Response(
                 {"detail": "Đăng nhập sai quá nhiều lần. Thử lại sau ít phút."},
                 status=status.HTTP_429_TOO_MANY_REQUESTS,
             )
-        user = User.objects.filter(username=username).first()
         if user is None or not user.check_password(password):
-            if username:
+            if failure_key:
                 record_login_failure(failure_key)
             return Response(
                 {"detail": "Sai tên đăng nhập hoặc mật khẩu."},
@@ -114,7 +119,8 @@ class LoginView(APIView):
                 {"detail": "Tài khoản chưa được duyệt hoặc đã bị khoá."},
                 status=status.HTTP_403_FORBIDDEN,
             )
-        cache.delete(failure_key)
+        if failure_key:
+            cache.delete(failure_key)
         token, _ = Token.objects.get_or_create(user=user)
         log_action(
             user,
@@ -258,6 +264,7 @@ def parse_decimal(value):
 class CategoryViewSet(viewsets.ModelViewSet):
     queryset = Category.objects.all()
     serializer_class = CategorySerializer
+    http_method_names = ["get", "post", "patch", "delete", "head", "options"]
 
     def get_permissions(self):
         if self.action in {"create", "update", "partial_update", "destroy"}:
@@ -278,6 +285,7 @@ class CategoryViewSet(viewsets.ModelViewSet):
 
 class MenuItemViewSet(viewsets.ModelViewSet):
     serializer_class = MenuItemSerializer
+    http_method_names = ["get", "post", "patch", "delete", "head", "options"]
 
     def get_permissions(self):
         if self.action in {"create", "update", "partial_update", "destroy"}:
@@ -352,14 +360,19 @@ class ShiftViewSet(viewsets.ReadOnlyModelViewSet):
         queryset = super().get_queryset()
         params = self.request.query_params
         shift_status = params.get("status")
-        if shift_status in {Shift.Status.OPEN, Shift.Status.CLOSED}:
+        if shift_status:
+            if shift_status not in {Shift.Status.OPEN, Shift.Status.CLOSED}:
+                raise DRFValidationError(
+                    {"status": "status chỉ nhận OPEN hoặc CLOSED."}
+                )
             queryset = queryset.filter(status=shift_status)
         user_id = params.get("user")
         if user_id:
             try:
-                queryset = queryset.filter(user_id=int(user_id))
+                user_pk = int(user_id)
             except ValueError:
-                pass
+                raise DRFValidationError({"user": "user phải là số nguyên."})
+            queryset = queryset.filter(user_id=user_pk)
         return queryset
 
     @action(detail=False, methods=["get"], url_path="current")
@@ -449,6 +462,24 @@ class ShiftViewSet(viewsets.ReadOnlyModelViewSet):
         return Response(ShiftSerializer(shift).data)
 
 
+def order_matches_request(order, data):
+    existing_lines = sorted(
+        (item.menu_item_id, item.quantity, item.note)
+        for item in order.items.all()
+    )
+    wanted_lines = sorted(
+        (line["menu_item"].id, line["quantity"], line["note"])
+        for line in data["items"]
+    )
+    return (
+        existing_lines == wanted_lines
+        and order.payment_method == data["payment_method"]
+        and order.received_amount == data["received_amount"]
+        and order.change_amount == data["change_amount"]
+        and order.payment_reference == data["payment_reference"]
+    )
+
+
 class OrderViewSet(
     mixins.CreateModelMixin,
     mixins.ListModelMixin,
@@ -484,6 +515,7 @@ class OrderViewSet(
                     if request_id is not None:
                         existing = (
                             Order.objects.select_related("shift")
+                            .prefetch_related("items")
                             .filter(request_id=request_id)
                             .first()
                         )
@@ -491,6 +523,13 @@ class OrderViewSet(
                             if existing.shift.user_id != request.user.id:
                                 return Response(
                                     {"detail": "Mã yêu cầu đã được dùng."},
+                                    status=status.HTTP_409_CONFLICT,
+                                )
+                            if not order_matches_request(existing, data):
+                                return Response(
+                                    {
+                                        "detail": "Mã yêu cầu đã được dùng cho một đơn khác."
+                                    },
                                     status=status.HTTP_409_CONFLICT,
                                 )
                             return Response(
@@ -560,6 +599,7 @@ class OrderViewSet(
 class IngredientViewSet(viewsets.ModelViewSet):
     queryset = Ingredient.objects.all()
     serializer_class = IngredientSerializer
+    http_method_names = ["get", "post", "patch", "delete", "head", "options"]
 
     def get_permissions(self):
         return [IsManagerOrAdmin()]

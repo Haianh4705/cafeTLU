@@ -355,6 +355,38 @@ class LoginLockoutTests(TestCase):
         )
         self.assertEqual(locked.status_code, 429)
 
+    def test_uppercase_username_variant_gets_same_lock(self):
+        client = APIClient()
+        for _ in range(5):
+            response = client.post(
+                "/api/auth/login/",
+                {"username": "kholai", "password": "sai"},
+                format="json",
+            )
+            self.assertEqual(response.status_code, 401)
+        locked = client.post(
+            "/api/auth/login/",
+            {"username": "KHOLAI", "password": "MatKhau123"},
+            format="json",
+        )
+        self.assertEqual(locked.status_code, 429)
+
+    def test_unknown_username_case_variants_share_counter(self):
+        client = APIClient()
+        for _ in range(5):
+            response = client.post(
+                "/api/auth/login/",
+                {"username": "nguoila", "password": "x"},
+                format="json",
+            )
+            self.assertEqual(response.status_code, 401)
+        blocked = client.post(
+            "/api/auth/login/",
+            {"username": "NguoiLa", "password": "x"},
+            format="json",
+        )
+        self.assertEqual(blocked.status_code, 429)
+
     def test_correct_login_resets_failures(self):
         client = APIClient()
         for _ in range(4):

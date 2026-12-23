@@ -39,10 +39,11 @@ Body đăng nhập:
 Tài khoản tự đăng ký có `role=STAFF` và `is_active=false`. Đăng nhập khi chưa duyệt
 trả 403. Không có endpoint logout riêng. Desktop xoá token trong RAM khi đăng xuất.
 
-Sai mật khẩu hoặc tên đăng nhập không tồn tại trả 401. Sai 5 lần cho cùng một tên
-đăng nhập trong 5 phút thì lần kế tiếp trả 429; đăng nhập đúng xoá bộ đếm. Mỗi tài
-khoản một token, hai lần đăng nhập nhận cùng key, nên desktop không gọi
-`/auth/refresh/`; gặp 401 thì quay về đăng nhập.
+Sai mật khẩu hoặc tên đăng nhập không tồn tại trả 401. Sai 5 lần cho cùng một tài
+khoản trong 5 phút thì lần kế tiếp trả 429, bất kể cách viết hoa thường của tên
+đăng nhập; đăng nhập đúng xoá bộ đếm. Tên đăng nhập không tồn tại cũng đếm theo
+cách viết đã chuẩn hoá. Mỗi tài khoản một token, hai lần đăng nhập nhận cùng key,
+nên desktop không gọi `/auth/refresh/`; gặp 401 thì quay về đăng nhập.
 
 ## 3. Tài khoản
 
@@ -92,6 +93,8 @@ Tham số sai bị từ chối bằng 400 kèm tên tham số, không bị lặn
 `category` phải là số nguyên. `price_min`, `price_max` phải là số hữu hạn.
 `is_active` nhận `true`, `false`, `1`, `0` không phân biệt hoa thường. `ordering`
 chỉ nhận `name`, `-name`, `price`, `-price`; thiếu thì sắp theo `name` rồi `id`.
+PUT không được hỗ trợ trên loại món, món và nguyên liệu, trả 405; chỉ có POST, PATCH,
+DELETE.
 
 ```json
 {
@@ -116,6 +119,9 @@ Giá dùng `Decimal(10,2)`. Không có trường ảnh trong bản này.
 
 Mỗi người chỉ có tối đa một ca OPEN. Mở ca lần hai trả 409. Đóng ca lưu tiền mặt dự
 kiến và chênh lệch.
+
+`GET /api/shifts/` nhận `status` là `OPEN` hoặc `CLOSED` và `user` là id số nguyên.
+Giá trị khác trả 400, không bị bỏ qua. Bỏ trống tham số thì không lọc.
 
 `GET /api/shifts/current/` trả 200 kèm `{"shift": {...}}` khi đang mở và
 `{"shift": null}` khi không có ca. Tiền mặt dự kiến bằng tiền đầu ca cộng tổng các
@@ -161,7 +167,9 @@ Quy tắc:
 - Số hoá đơn dạng `INV-YYYYMMDD-000001`, tăng theo ngày Việt Nam.
 - `request_id` là tuỳ chọn, tối đa 64 ký tự. Client giữ một mã cho mỗi lần thanh
   toán; gửi lại cùng mã nhận 200 kèm đúng đơn cũ, không tạo đơn thứ hai. Mã đã
-  thuộc người khác trả 409. Bỏ trống thì mỗi lần POST là một đơn mới.
+  thuộc người khác trả 409. Cùng mã nhưng khác danh sách món, số lượng, ghi chú,
+  phương thức thanh toán, tiền nhận, tiền thừa hoặc tham chiếu cũng trả 409 và
+  không trả đơn cũ. Bỏ trống thì mỗi lần POST là một đơn mới.
 - Response trả đơn đã lưu, gồm `id`, `invoice_number`, `shift`, `username`,
   `payment_method`, `received_amount`, `change_amount`, `payment_reference`,
   `total_amount`, `paid_at` và `items`. Mỗi dòng gồm `id`, `menu_item`,
@@ -227,9 +235,12 @@ hạn một đầu. Sai định dạng hoặc `date_from > date_to` trả 400. N
 | `/reports/export/` | Tệp `.xlsx` kiểu `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`, tên `cafetlu-report-<from>-<to>.xlsx` (`all` khi trống). Bốn trang: `Tổng hợp`, `Doanh thu theo ngày`, `Top món`, `Theo loại`. Doanh thu là ô số định dạng `#,##0.00`. Không có dòng hay cột giảm giá |
 
 Mọi số tiền trong báo cáo JSON là chuỗi hai chữ số thập phân. `top-items` và
-`by-category` dùng tên món và tên loại hiện tại trong `MenuItem`.
+`by-category` dùng tên món và tên loại hiện tại trong `MenuItem`. Tên món và tên
+loại trong Excel luôn được ghi thành ô chuỗi, kể cả khi bắt đầu bằng `=`, `+`, `-`
+hay `@`, nên không bao giờ thành công thức.
 
-`GET /api/audit-logs/` trả nhật ký mới nhất trước, mỗi dòng gồm `id`, `actor`,
+`GET /api/audit-logs/` trả nhật ký mới nhất trước; `GET /api/audit-logs/{id}/` đọc
+một dòng. Mỗi dòng gồm `id`, `actor`,
 `actor_username`, `action`, `object_type`, `object_id`, `description`,
 `created_at`. Các hành động được ghi: `LOGIN`, `REGISTER`, `USER_APPROVE`,
 `USER_LOCK`, `USER_ROLE`, `PASSWORD_RESET`, `USER_DELETE`, `SHIFT_OPEN`,
