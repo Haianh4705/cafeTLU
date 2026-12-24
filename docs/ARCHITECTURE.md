@@ -52,12 +52,15 @@ backups/      dữ liệu làm việc, không đóng gói
 - Quầy thu đúng giá: CASH không có ô tiền khách đưa, backend đặt `received_amount`
   bằng tổng và tiền thừa 0. Mã tham chiếu chỉ hiện khi chọn chuyển khoản.
 - STAFF bán hàng và mở ca. MANAGER và ADMIN không có tab Bán hàng, không mở ca;
-  sau đăng nhập vào thẳng workspace theo vai trò.
+  sau đăng nhập vào thẳng workspace theo vai trò. API chặn cùng quy tắc: `POST
+  /api/shifts/open/` và `POST /api/orders/` dùng `IsStaff`, hai vai trò kia nhận 403.
 - Theme `cafetlu-warm` dùng cho cả giao diện, hoá đơn PDF và tệp Excel: nền kem
   `#FBF4EA`, tiêu đề gạch `#A9502F`, tiêu đề bảng `#EAD3BA`, lưới `#DDC9B2`.
 - Desktop M7 gồm `api_client.py`, `main.py`, `cart.py`, `sales_view.py`,
   `invoice_pdf.py`; font DejaVuSans nằm trong `desktop/assets/fonts`. Token và giỏ
-  món chỉ trong RAM. Mỗi lần thanh toán giữ một `request_id` và khoá nút gửi.
+  món chỉ trong RAM. Mỗi lần thanh toán giữ một `request_id` gắn với nội dung giỏ,
+  phương thức và tham chiếu; giỏ đổi sau lỗi mất kết nối thì sinh mã mới, còn lỗi 409
+  giữ mã cũ. Nút gửi bị khoá trong khi đang gửi.
 - Hộp thoại đăng ký trên desktop tạo tài khoản chờ duyệt; mở ca bắt buộc trước khi
   vào tab Bán hàng.
 - Giao diện dùng theme riêng `cafetlu-warm` khai báo trong `desktop/warm_theme.py`,
@@ -73,6 +76,10 @@ backups/      dữ liệu làm việc, không đóng gói
   trong `sys._MEIPASS`. `packaging/cafe_server.spec`, `build_windows.ps1`,
   `installer.iss`, `start_cafetlu.cmd` tạo hai exe và bộ cài. Spec đã build thử bản
   macOS để kiểm gói; bản `.exe` và bộ cài chưa build trên Windows tại đây.
+  `start_cafetlu.cmd` chờ tối đa 30 giây cho `GET /api/health/` rồi mở desktop, và
+  `installer.iss` chạy tệp này sau khi cài.
+- Danh sách chưa phân trang (đơn, nhật ký, tài khoản, ca). Quyết định hoãn, xem
+  `docs/FIX_PLAN.md`.
 - `Shift.expected_cash` và `cash_difference` dùng `Decimal(14,2)` cho tổng tiền;
   các khoản tiền lẻ khác dùng `Decimal(10,2)`.
 - Một ca OPEN mỗi người là ràng buộc DB qua cột sinh `open_user` và unique index.

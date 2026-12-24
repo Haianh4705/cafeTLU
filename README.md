@@ -39,7 +39,8 @@ hay tự trừ kho khi bán.
 Tab desktop ẩn hẳn theo vai trò. NHÂN VIÊN thấy Bán hàng và Lịch sử đơn; QUẢN LÝ
 thấy Thực đơn, Kho, Báo cáo, Nhật ký; ADMIN thấy thêm Tài khoản. Quản lý và admin
 không bán hàng nên vào thẳng workspace, không phải mở ca. API vẫn kiểm tra quyền
-độc lập với giao diện.
+độc lập với giao diện: chỉ NHÂN VIÊN gọi được `POST /api/shifts/open/` và
+`POST /api/orders/`, QUẢN LÝ và ADMIN nhận 403.
 
 ## Yêu cầu
 
@@ -142,7 +143,8 @@ trong [desktop/warm_theme.py](desktop/warm_theme.py): nền kem `#FBF4EA`, chữ
 tương phản từ 9,4:1 trở lên.
 
 Trong giỏ món, chọn một dòng rồi dùng bốn nút `-5`, `-1`, `+1`, `+5`. Giảm xuống
-dưới 1 thì dòng bị xoá khỏi giỏ, tối đa 999 món mỗi dòng.
+dưới 1 thì dòng bị xoá khỏi giỏ, tối đa 999 món mỗi dòng, kể cả khi gộp ghi chú vào
+dòng khác.
 
 ## Quy tắc nghiệp vụ đã chốt
 
@@ -154,9 +156,12 @@ dưới 1 thì dòng bị xoá khỏi giỏ, tối đa 999 món mỗi dòng.
   tại, nên đổi tên món sẽ đổi nhãn trong báo cáo nhưng không đổi hoá đơn cũ.
 - Số hoá đơn dạng `INV-YYYYMMDD-000001`, tăng theo ngày Việt Nam.
 - `request_id` là khoá idempotency tuỳ chọn cho một lần thanh toán. Gửi lại cùng mã
-  và cùng nội dung nhận 200 kèm đơn cũ; cùng mã nhưng khác nội dung trả 409.
+  và cùng nội dung nhận 200 kèm đơn cũ; cùng mã nhưng khác nội dung trả 409. Desktop
+  giữ mã sau lỗi mất kết nối hoặc 409 nếu giỏ không đổi, và đổi mã khi sửa giỏ hoặc
+  phương thức thanh toán.
 - Mỗi người tối đa một ca OPEN, ràng buộc bằng cột sinh `open_user` và unique index ở
-  MySQL, không chỉ ở mã ứng dụng.
+  MySQL, không chỉ ở mã ứng dụng. Chỉ NHÂN VIÊN mở ca và tạo đơn ở cả API lẫn giao
+  diện.
 - Mỗi tài khoản một token. Desktop không gọi `/api/auth/refresh/`; gặp 401 thì quay
   về màn hình đăng nhập.
 - Sai mật khẩu 5 lần cho cùng tài khoản thì khoá 5 phút, trả 429. Bộ đếm gắn với tài
@@ -169,14 +174,14 @@ dưới 1 thì dòng bị xoá khỏi giỏ, tối đa 999 món mỗi dòng.
 
 ## Kiểm thử
 
-Backend, dùng database `test_cafe_tlu`, 156 test:
+Backend, dùng database `test_cafe_tlu`, 164 test:
 
 ```bash
 cd server
 ../.venv/bin/python manage.py test cafe --noinput
 ```
 
-Desktop, 146 test, dùng fake client nên không cần backend và không ghi database:
+Desktop, 160 test, dùng fake client nên không cần backend và không ghi database:
 
 ```bash
 .venv/bin/python -m unittest discover -s desktop -p "test_*.py"
@@ -242,7 +247,7 @@ desktop/                   Tkinter và ttkbootstrap
   users_view.py            tab tài khoản
   assets/fonts/            DejaVuSans.ttf
   cafe_tlu.spec            cấu hình PyInstaller cho desktop
-  test_*.py                146 unittest
+  test_*.py                160 unittest
 packaging/                 đóng gói Windows
   build_windows.ps1        tạo venv build, chạy PyInstaller, gọi Inno Setup
   cafe_server.spec         PyInstaller cho CafeTLU-Server
@@ -273,8 +278,9 @@ gọi Inno Setup nếu tìm thấy. Kết quả:
 
 Sau khi cài, chép `.env.example` trong thư mục cài thành `.env` rồi điền thông tin
 MySQL. Tệp `.env` có thể đặt cạnh `CafeTLU-Server.exe` hoặc trong
-`%APPDATA%\CafeTLU\.env`. Shortcut `Start CafeTLU` mở backend thu nhỏ, chờ 2 giây
-rồi mở desktop.
+`%APPDATA%\CafeTLU\.env`. Shortcut `Start CafeTLU` mở backend thu nhỏ, chờ tối đa
+30 giây cho `GET /api/health/` trả về rồi mới mở desktop. Bộ cài chạy shortcut này
+sau khi cài xong.
 
 Trên macOS chỉ kiểm được cú pháp spec và build thử bản macOS; bản `.exe` và bộ cài
 chưa được kiểm trên Windows, nên G7 và G8 vẫn để mở.
@@ -298,3 +304,5 @@ chưa được kiểm trên Windows, nên G7 và G8 vẫn để mở.
   trình đếm riêng, nên bộ đếm chỉ chính xác khi một tiến trình.
 - Bảng múi giờ MySQL giúp `CONVERT_TZ` và `__date` đúng, nhưng báo cáo không phụ
   thuộc vào nó.
+- Danh sách đơn, nhật ký, tài khoản, ca chưa phân trang. Việc này đã hoãn, ghi ở
+  [docs/FIX_PLAN.md](docs/FIX_PLAN.md).

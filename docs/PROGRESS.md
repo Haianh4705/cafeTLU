@@ -1,6 +1,6 @@
 # Tiến độ và trạng thái dự án
 
-Cập nhật: 23/12/2026. Kiến trúc 2.1 đã được áp dụng. M0 đến M7 xong; M8 xong phần
+Cập nhật: 24/12/2026. Kiến trúc 2.1 đã được áp dụng. M0 đến M7 xong; M8 xong phần
 giao diện và tệp đóng gói trên macOS, còn build và chạy bộ cài trên Windows.
 
 ## Môi trường hiện tại
@@ -14,9 +14,9 @@ giao diện và tệp đóng gói trên macOS, còn build và chạy bộ cài t
 - Repo Git có commit nền `2e9f535`.
 - `server/` đã cấu hình MySQL, health API và app `cafe`.
 - `desktop/` có đủ tab M7, M8; `packaging/` có script build, spec server, installer, shortcut.
-- Desktop 131 unittest xanh; 155 test backend xanh.
-- Test tự động backend M1 đến M6 chạy bằng `manage.py test cafe`, 155 test.
-- Test desktop M7 và M8 chạy bằng `python -m unittest discover -s desktop -p "test_*.py"`, 131 test.
+- Desktop 160 unittest xanh; 164 test backend xanh.
+- Test tự động backend chạy bằng `manage.py test cafe`, 164 test.
+- Test desktop chạy bằng `python -m unittest discover -s desktop -p "test_*.py"`, 160 test.
 - MySQL đã nạp bảng múi giờ (`mysql_tzinfo_to_sql`), `CONVERT_TZ` chạy đúng.
 - Repo đẩy lên GitHub `Haianh4705/cafeTLU` ở nhánh `v2.1-rewrite`.
 
@@ -193,3 +193,12 @@ Bước tiếp theo là chạy M8.8 trên máy Windows rồi hoàn thiện báo 
   chuyển khoản. Hoá đơn PDF và tệp Excel dùng bảng màu ấm của theme, Excel có tiêu
   đề màu, tô đầu bảng, viền, đóng băng dòng đầu. Tab Kho có ô lý do chọn sẵn.
   146 test desktop và 156 test backend xanh.
+- 24/12/2026. Sửa theo `docs/FIX_PLAN.md`: desktop đổi `request_id` khi giỏ đổi sau
+  lỗi thanh toán; API chỉ cho NHÂN VIÊN mở ca và tạo đơn (QUẢN LÝ, ADMIN nhận 403);
+  tab Tài khoản hỏi xác nhận khi khoá hoặc xoá và cho đổi username; trùng tên món
+  hoặc nguyên liệu đã ngừng dùng báo hướng dẫn bán lại/dùng lại; sửa nhỏ desktop
+  (gộp ghi chú không vượt 999, lỗi 500 HTML báo máy chủ gặp lỗi, kiểm ngày trước
+  khi xuất Excel, giữ bộ lọc thực đơn khi tải lại, theme nền `bootstrap-light` để hết
+  cảnh báo, bỏ nuốt lỗi trong `warm_theme.py`); `start_cafetlu.cmd` chờ health tối
+  đa 30 giây và bộ cài chạy tệp này. Phân trang danh sách hoãn lại. 160 test desktop
+  và 164 test backend xanh. Bộ cài Windows chưa kiểm thật trên máy Windows.
