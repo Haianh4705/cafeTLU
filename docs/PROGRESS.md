@@ -18,7 +18,7 @@ giao diện và tệp đóng gói trên macOS, còn build và chạy bộ cài t
 - Test tự động backend chạy bằng `manage.py test cafe`, 164 test.
 - Test desktop chạy bằng `python -m unittest discover -s desktop -p "test_*.py"`, 160 test.
 - MySQL đã nạp bảng múi giờ (`mysql_tzinfo_to_sql`), `CONVERT_TZ` chạy đúng.
-- Repo đẩy lên GitHub `Haianh4705/cafeTLU` ở nhánh `v2.1-rewrite`.
+- Repo đẩy lên GitHub `Haianh4705/cafeTLU` ở nhánh `main`.
 
 ## Thay đổi 2.1 đã áp dụng
 
@@ -193,7 +193,7 @@ Bước tiếp theo là chạy M8.8 trên máy Windows rồi hoàn thiện báo 
   chuyển khoản. Hoá đơn PDF và tệp Excel dùng bảng màu ấm của theme, Excel có tiêu
   đề màu, tô đầu bảng, viền, đóng băng dòng đầu. Tab Kho có ô lý do chọn sẵn.
   146 test desktop và 156 test backend xanh.
-- 24/12/2026. Sửa theo `docs/FIX_PLAN.md`: desktop đổi `request_id` khi giỏ đổi sau
+- 24/12/2026. Sửa theo kế hoạch P1–P7 sau review: desktop đổi `request_id` khi giỏ đổi sau
   lỗi thanh toán; API chỉ cho NHÂN VIÊN mở ca và tạo đơn (QUẢN LÝ, ADMIN nhận 403);
   tab Tài khoản hỏi xác nhận khi khoá hoặc xoá và cho đổi username; trùng tên món
   hoặc nguyên liệu đã ngừng dùng báo hướng dẫn bán lại/dùng lại; sửa nhỏ desktop

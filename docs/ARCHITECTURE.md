@@ -1,7 +1,7 @@
 # Kiến trúc triển khai CafeTLU 2.1
 
-Kiến trúc chốt của team nằm ở [KIEN-TRUC-DU-AN.md](KIEN-TRUC-DU-AN.md). Tệp này chỉ
-ghi các điểm cần nhớ khi triển khai.
+Tệp này ghi các quy ước và quyết định kỹ thuật hiện hành của dự án. Tổng quan và
+hướng dẫn chạy xem [README.md](../README.md).
 
 ## Cấu trúc
 
@@ -78,8 +78,9 @@ backups/      dữ liệu làm việc, không đóng gói
   macOS để kiểm gói; bản `.exe` và bộ cài chưa build trên Windows tại đây.
   `start_cafetlu.cmd` chờ tối đa 30 giây cho `GET /api/health/` rồi mở desktop, và
   `installer.iss` chạy tệp này sau khi cài.
-- Danh sách chưa phân trang (đơn, nhật ký, tài khoản, ca). Quyết định hoãn, xem
-  `docs/FIX_PLAN.md`.
+- Các việc đã chủ động hoãn: phân trang danh sách (đơn, nhật ký, tài khoản, ca),
+  gọi API bất đồng bộ thay vì chạy đồng bộ trên main thread Tkinter, và bỏ dòng
+  "Khách đưa / Tiền thừa" ở chi tiết đơn.
 - `Shift.expected_cash` và `cash_difference` dùng `Decimal(14,2)` cho tổng tiền;
   các khoản tiền lẻ khác dùng `Decimal(10,2)`.
 - Một ca OPEN mỗi người là ràng buộc DB qua cột sinh `open_user` và unique index.
@@ -88,14 +89,7 @@ backups/      dữ liệu làm việc, không đóng gói
   ghi đè tên, giá hay trạng thái người dùng đã sửa.
 - `DEBUG` mặc định `False`; bật bằng `DJANGO_DEBUG=True` trong `.env`.
 - Thiếu biến bắt buộc thì Django dừng với `ImproperlyConfigured` nêu tên biến.
-- Ca mở quá nửa đêm: MySQL phải có bảng múi giờ. Cài bằng
-  `mysql_tzinfo_to_sql /usr/share/zoneinfo | mysql -u root mysql`. Khi làm báo cáo
-  ở M6 lọc ngày theo khoảng UTC của ngày Việt Nam để không phụ thuộc bảng này.
+- Ca mở quá nửa đêm: MySQL nên có bảng múi giờ (`mysql_tzinfo_to_sql
+  /usr/share/zoneinfo | mysql -u root mysql`). Báo cáo lọc ngày theo khoảng UTC của
+  ngày Việt Nam nên không phụ thuộc bảng này.
 - Đăng nhập sai 5 lần cùng tên đăng nhập thì khoá 5 phút trong cache tiến trình.
-
-## Thứ tự triển khai
-
-Làm theo [ROADMAP.md](ROADMAP.md): M0 → M1 → M2 → M3 → M4 → M5 → M6 → M7 → M8.
-
-M0 tạo khung Django và health API. M1 thêm User và xác thực. Các mốc sau thêm thực
-đơn, ca, đơn, kho, nhật ký, báo cáo, desktop và bộ cài.

@@ -148,7 +148,6 @@ Body:
     {"menu_item": 5, "quantity": 1, "note": ""}
   ],
   "payment_method": "CASH",
-  "received_amount": "200000.00",
   "payment_reference": ""
 }
 ```

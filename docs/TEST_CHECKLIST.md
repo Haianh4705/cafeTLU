@@ -1,11 +1,11 @@
 # Checklist kiểm thử CafeTLU 2.1
 
-Chạy backend từ `server/` và dùng dữ liệu mẫu trong [ROADMAP.md](ROADMAP.md), mục 3.
+Chạy backend từ `server/` và dùng dữ liệu mẫu trong [README.md](../README.md).
 Đánh dấu mục đạt sau khi quan sát kết quả thật.
 
-A đến F, G1 đến G6 và M7 đã kiểm đến 23/12/2026, bằng curl hoặc bằng cửa sổ
-Tkinter thật với backend thật. G7, G8, G9 còn chờ build và chạy bộ cài trên máy
-Windows cùng ảnh chụp báo cáo.
+A đến F, G1 đến G6 và M7 đã kiểm đến 24/12/2026, bằng curl hoặc bằng cửa sổ
+Tkinter thật với backend thật. G7, G8, G9 và M8.8 còn chờ build và chạy bộ cài
+trên máy Windows cùng ảnh chụp báo cáo.
 
 ## A. Nền và tài khoản
 
@@ -37,7 +37,7 @@ Windows cùng ảnh chụp báo cáo.
 - [x] **D1.** Chưa mở ca thì thanh toán trả 409 và không tạo Order.
 - [x] **D2.** Giỏ món nằm trên desktop; chưa bấm thanh toán thì chưa có Order.
 - [x] **D3.** Đơn 2 Cà phê sữa và 1 Croissant bơ có tổng 115.000đ.
-- [x] **D4.** Thanh toán CASH nhận 200.000đ: tiền thừa 85.000đ, có số hoá đơn.
+- [x] **D4.** Thanh toán CASH thu đúng giá (`received_amount = total_amount`, `change_amount = 0`), có số hoá đơn.
 - [x] **D5.** Bấm thanh toán hai lần không tạo hai Order.
 - [x] **D6.** Đơn đã tạo không sửa, không huỷ, không hoàn tiền.
 - [x] **D7.** Không còn endpoint khuyến mãi, dòng món sau khi tạo đơn hoặc công thức món.
@@ -73,7 +73,7 @@ Windows cùng ảnh chụp báo cáo.
 
 - [x] **M7.1.** Đăng nhập STAFF từ desktop, chưa có ca thì hiện màn hình mở ca.
 - [x] **M7.2.** Mở ca 100.000 từ desktop vào workspace với hai tab Bán hàng và Lịch sử đơn.
-- [x] **M7.3.** Giỏ 2 Cà phê sữa và 1 Croissant bơ hiện tổng 115.000; thanh toán CASH nhận 200.000 báo tiền thừa 85.000, giỏ trống, lịch sử có đơn mới.
+- [x] **M7.3.** Giỏ 2 Cà phê sữa và 1 Croissant bơ hiện tổng 115.000; thanh toán CASH thu đúng giá (`change_amount = 0`), giỏ trống, lịch sử có đơn mới.
 - [x] **M7.4.** Xuất hoá đơn PDF từ lịch sử, tệp mở được, tiếng Việt hiển thị đủ dấu.
 - [x] **M7.5.** Đăng xuất xoá token trong RAM; đóng app trước khi thanh toán làm giỏ món mất.
 
@@ -95,9 +95,9 @@ Windows cùng ảnh chụp báo cáo.
 | A1-A8 | Đạt | curl thật ngày 23/12/2026 |
 | B1-B5 | Đạt | B5 kiểm trên giao diện desktop M7 |
 | C1-C3 | Đạt | curl thật ngày 23/12/2026 |
-| D1, D3-D7 | Đạt | D2 chờ desktop M7 |
-| E1-E3 | Đạt | E4 phần API 403 đạt, tab chờ M7 |
-| F1-F4 | Đạt | F5 phần API 403 đạt, tab chờ M7 |
+| D1-D7 | Đạt | Đã kiểm API và desktop (CASH hiện thu đúng giá, tiền thừa 0) |
+| E1-E4 | Đạt | API 403 đạt, desktop ẩn tab Kho với STAFF |
+| F1-F5 | Đạt | API 403 đạt, desktop ẩn tab Báo cáo với STAFF |
 | G1-G6 | Đạt | G4 đến G6 kiểm bằng app Tkinter thật và backend thật |
 | G7, G8 | Chờ Windows | Bộ cài, chạy hai exe Windows, checklist đầy đủ |
 | G9 | Chờ báo cáo | Ảnh chụp Windows và ảnh minh hoạ được chèn vào báo cáo cuối |

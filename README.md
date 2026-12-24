@@ -119,6 +119,13 @@ Tài khoản mẫu, mật khẩu `CafeTLU@2026`:
 
 Đổi toàn bộ mật khẩu trước khi dùng với dữ liệu thật.
 
+Thực đơn mẫu (4 loại, 8 món): Cà phê (`Cà phê sữa` 40.000, `Cà phê đen` 35.000),
+Trà (`Trà đào` 45.000, `Trà xanh` 40.000), Bánh ngọt (`Croissant bơ` 35.000,
+`Bánh mì que` 25.000), Nước ép (`Nước cam` 50.000, `Sinh tố xoài` 55.000).
+
+Kho mẫu (9 nguyên liệu): Cà phê hạt 500g, Sữa tươi 1000ml, Đường 800g, Trà lá 400g,
+Đào ngâm 300g, Bột mì 1000g, Bơ 500g, Cam 30 quả, Xoài 800g.
+
 Kiểm tra nhanh:
 
 ```bash
@@ -290,10 +297,8 @@ chưa được kiểm trên Windows, nên G7 và G8 vẫn để mở.
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) quy ước triển khai và các quyết định
   đã chốt
 - [docs/API_CONTRACT.md](docs/API_CONTRACT.md) hợp đồng từng endpoint, mã trạng thái
-- [docs/ROADMAP.md](docs/ROADMAP.md) lộ trình M0 đến M8 và dữ liệu mẫu
 - [docs/PROGRESS.md](docs/PROGRESS.md) trạng thái từng mốc và nhật ký
 - [docs/TEST_CHECKLIST.md](docs/TEST_CHECKLIST.md) checklist kiểm thử A đến G, M7, M8
-- [docs/KIEN-TRUC-DU-AN.md](docs/KIEN-TRUC-DU-AN.md) kiến trúc chốt của nhóm
 
 ## Ghi chú vận hành
 
@@ -304,5 +309,6 @@ chưa được kiểm trên Windows, nên G7 và G8 vẫn để mở.
   trình đếm riêng, nên bộ đếm chỉ chính xác khi một tiến trình.
 - Bảng múi giờ MySQL giúp `CONVERT_TZ` và `__date` đúng, nhưng báo cáo không phụ
   thuộc vào nó.
-- Danh sách đơn, nhật ký, tài khoản, ca chưa phân trang. Việc này đã hoãn, ghi ở
-  [docs/FIX_PLAN.md](docs/FIX_PLAN.md).
+- Các việc đã chủ động hoãn: phân trang danh sách (đơn, nhật ký, tài khoản, ca),
+  gọi HTTP bất đồng bộ trên luồng nền thay vì main thread Tkinter, và bỏ dòng
+  "Khách đưa / Tiền thừa" ở chi tiết đơn.
