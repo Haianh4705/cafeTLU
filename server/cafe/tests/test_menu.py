@@ -191,6 +191,27 @@ class MenuTests(TestCase):
             format="json",
         )
         self.assertEqual(response.status_code, 400)
+        self.assertEqual(["Món này đã tồn tại."], response.data["name"])
+
+    def test_duplicate_inactive_item_name_gives_reactivate_hint(self):
+        response = self.manager.post(
+            "/api/items/",
+            {"category": self.coffee.id, "name": "Trà xanh", "price": "10000"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(
+            ["Món này đã ngừng bán. Hãy chọn món đó và bấm Bán lại."],
+            response.data["name"],
+        )
+
+    def test_patch_item_with_own_name_is_allowed(self):
+        response = self.manager.patch(
+            f"/api/items/{self.iced_tea.id}/",
+            {"name": "Trà đào", "price": "45000"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200)
 
     def test_duplicate_category_name_is_rejected(self):
         response = self.manager.post(

@@ -130,6 +130,7 @@ class IngredientCrudTests(InventoryTests):
             format="json",
         )
         self.assertEqual(duplicate.status_code, 400)
+        self.assertEqual(["Nguyên liệu này đã tồn tại."], duplicate.data["name"])
         negative = self.manager.post(
             "/api/ingredients/",
             {"name": "Muối", "unit": "g", "min_stock": "-1"},
@@ -163,6 +164,19 @@ class IngredientCrudTests(InventoryTests):
         self.assertEqual(ignored.status_code, 200)
         self.milk.refresh_from_db()
         self.assertEqual(self.milk.current_stock, Decimal("1000.000"))
+
+    def test_duplicate_inactive_ingredient_gives_reuse_hint(self):
+        self.manager.delete(f"/api/ingredients/{self.milk.id}/")
+        response = self.manager.post(
+            "/api/ingredients/",
+            {"name": "Sữa tươi", "unit": "ml", "min_stock": "1"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(
+            ["Nguyên liệu này đã ngừng dùng. Hãy chọn nguyên liệu đó và bấm Dùng lại."],
+            response.data["name"],
+        )
 
     def test_put_is_not_allowed(self):
         response = self.manager.put(
