@@ -101,6 +101,13 @@ class OrderTestCase(TestCase):
 
 
 class OrderShiftRequiredTests(OrderTestCase):
+    def test_manager_and_admin_cannot_create_order(self):
+        for client in (self.manager, self.admin):
+            with self.subTest(role=client):
+                response = self.post_order(client)
+                self.assertEqual(response.status_code, 403)
+        self.assertEqual(Order.objects.count(), 0)
+
     def test_post_without_open_shift_conflicts(self):
         response = self.post_order(
             self.staff,

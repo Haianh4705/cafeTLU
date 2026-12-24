@@ -18,7 +18,7 @@ from rest_framework.views import APIView
 from rest_framework.authtoken.models import Token
 
 from .audit import log_action
-from .permissions import IsAdmin, IsManagerOrAdmin
+from .permissions import IsAdmin, IsManagerOrAdmin, IsStaff
 from .serializers import (
     AdminUserSerializer,
     AuditLogSerializer,
@@ -354,6 +354,8 @@ class ShiftViewSet(viewsets.ReadOnlyModelViewSet):
     def get_permissions(self):
         if self.action in {"list", "retrieve"}:
             return [IsManagerOrAdmin()]
+        if self.action == "open":
+            return [IsStaff()]
         return [IsAuthenticated()]
 
     def get_queryset(self):
@@ -489,6 +491,8 @@ class OrderViewSet(
     http_method_names = ["get", "post", "head", "options"]
 
     def get_permissions(self):
+        if self.action == "create":
+            return [IsStaff()]
         return [IsAuthenticated()]
 
     def get_queryset(self):
