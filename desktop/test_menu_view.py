@@ -122,7 +122,7 @@ class FakeClient:
 
 class MenuViewTest(unittest.TestCase):
     def setUp(self):
-        self.root = ttkb.Window(themename="flatly")
+        self.root = ttkb.Window(themename="bootstrap-light")
         self.root.withdraw()
         self.client = FakeClient()
         self.view = MenuView(self.root, self.client)
@@ -235,6 +235,15 @@ class MenuViewTest(unittest.TestCase):
         self.view.search_var.set("Trà")
         self.view.filter_category_var.set("Trà")
         self.view.search()
+        gets = self.client.calls_to("GET", "items/")
+        self.assertEqual({"q": "Trà", "category": 2}, gets[-1][2])
+        self.assertEqual(("2",), self.view.items_tree.get_children())
+
+    def test_reload_keeps_current_item_filters(self):
+        self.view.search_var.set("Trà")
+        self.view.filter_category_var.set("Trà")
+        self.client.calls.clear()
+        self.view._reload()
         gets = self.client.calls_to("GET", "items/")
         self.assertEqual({"q": "Trà", "category": 2}, gets[-1][2])
         self.assertEqual(("2",), self.view.items_tree.get_children())

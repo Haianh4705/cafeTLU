@@ -28,31 +28,28 @@ def install(style):
             ThemeDefinition(THEME_NAME, Colors(**PALETTE), mode="light")
         )
     style.theme_use(THEME_NAME)
-    try:
-        style.configure(
-            "Treeview",
-            background="#FFF9F1",
-            fieldbackground="#FFF9F1",
-            foreground="#3B2A20",
-            borderwidth=0,
-            rowheight=30,
-        )
-        style.map(
-            "Treeview",
-            background=[("selected", "#EAD3BA")],
-            foreground=[("selected", "#2F2118")],
-        )
-        style.configure(
-            "Treeview.Heading",
-            background="#EAD3BA",
-            foreground="#4A3427",
-            relief="flat",
-            padding=(8, 6),
-        )
-        style.map("Treeview.Heading", background=[("active", "#E4D2C0")])
-        style.configure("TNotebook.Tab", padding=(14, 8))
-        style.configure("TLabelframe", background="#FBF4EA")
-        style.configure("TLabelframe.Label", foreground="#4A3427")
-    except Exception:
-        pass
+    style.configure(
+        "Treeview",
+        background="#FFF9F1",
+        fieldbackground="#FFF9F1",
+        foreground="#3B2A20",
+        borderwidth=0,
+        rowheight=30,
+    )
+    style.map(
+        "Treeview",
+        background=[("selected", "#EAD3BA")],
+        foreground=[("selected", "#2F2118")],
+    )
+    style.configure(
+        "Treeview.Heading",
+        background="#EAD3BA",
+        foreground="#4A3427",
+        relief="flat",
+        padding=(8, 6),
+    )
+    style.map("Treeview.Heading", background=[("active", "#E4D2C0")])
+    style.configure("TNotebook.Tab", padding=(14, 8))
+    style.configure("TLabelframe", background="#FBF4EA")
+    style.configure("TLabelframe.Label", foreground="#4A3427")
     return style

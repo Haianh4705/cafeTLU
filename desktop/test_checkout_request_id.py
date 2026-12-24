@@ -41,7 +41,7 @@ class FakeClient:
 
 class CheckoutRequestIdTests(unittest.TestCase):
     def setUp(self):
-        self.root = ttkb.Window(themename="flatly")
+        self.root = ttkb.Window(themename="bootstrap-light")
         warm_theme.install(self.root.style)
         self.root.withdraw()
         self.client = FakeClient()

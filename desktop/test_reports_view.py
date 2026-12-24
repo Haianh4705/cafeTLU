@@ -106,7 +106,7 @@ class FakeClient:
 
 class ReportsViewTest(unittest.TestCase):
     def setUp(self):
-        self.root = ttkb.Window(themename="flatly")
+        self.root = ttkb.Window(themename="bootstrap-light")
         self.root.withdraw()
         self.client = FakeClient()
         self.view = ReportsView(self.root, self.client)
@@ -301,6 +301,27 @@ class ReportsViewTest(unittest.TestCase):
         self.assertFalse(self.view.export_excel(""))
         self.assertIn("Chưa chọn nơi lưu tệp Excel.", self.view.message_var.get())
         self.assertIsNone(self.view.last_export_path)
+
+    def test_export_excel_rejects_bad_date_before_calling_api(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        path = os.path.join(directory.name, "bao-cao.xlsx")
+        self.view.date_from_var.set("24/12/2026")
+        self.view.date_to_var.set("2026-12-24")
+        self.assertFalse(self.view.export_excel(path))
+        self.assertEqual([], self.client.calls_to("DOWNLOAD", "reports/export/"))
+        self.assertFalse(os.path.exists(path))
+        self.assertIn("YYYY-MM-DD", self.view.message_var.get())
+
+    def test_export_excel_rejects_reversed_date_range(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        path = os.path.join(directory.name, "bao-cao.xlsx")
+        self.view.date_from_var.set("2026-12-25")
+        self.view.date_to_var.set("2026-12-24")
+        self.assertFalse(self.view.export_excel(path))
+        self.assertEqual([], self.client.calls_to("DOWNLOAD", "reports/export/"))
+        self.assertIn("Từ ngày phải nhỏ hơn hoặc bằng Đến ngày.", self.view.message_var.get())
 
     def test_export_excel_reports_api_error(self):
         directory = tempfile.TemporaryDirectory()

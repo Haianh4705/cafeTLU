@@ -314,7 +314,7 @@ class MenuView(ttkb.Frame):
 
     def _reload(self):
         self._load_categories()
-        self._load_items()
+        self._load_items(self._item_params())
 
     def _load_categories(self):
         try:

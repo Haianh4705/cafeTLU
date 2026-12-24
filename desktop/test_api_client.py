@@ -11,6 +11,7 @@ from api_client import (
     ApiError,
     CONNECTION_ERROR_MESSAGE,
     DEFAULT_ERROR_MESSAGE,
+    SERVER_ERROR_MESSAGE,
 )
 
 USER = {
@@ -375,6 +376,15 @@ class TransportErrorTests(ApiClientTestCase):
 
         self.assertEqual(caught.exception.status, 0)
         self.assertEqual(caught.exception.message, CONNECTION_ERROR_MESSAGE)
+
+    def test_non_json_server_error(self):
+        self.queue(500, b"<html>Internal Server Error</html>", "text/html")
+
+        with self.assertRaises(ApiError) as caught:
+            self.client.get("items/")
+
+        self.assertEqual(caught.exception.status, 500)
+        self.assertEqual(caught.exception.message, SERVER_ERROR_MESSAGE)
 
 
 if __name__ == "__main__":

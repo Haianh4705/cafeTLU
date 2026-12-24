@@ -57,7 +57,7 @@ class FakeClient:
 
 class AuditViewTest(unittest.TestCase):
     def setUp(self):
-        self.root = ttkb.Window(themename="flatly")
+        self.root = ttkb.Window(themename="bootstrap-light")
         self.root.withdraw()
         self.client = FakeClient()
         self.view = AuditView(self.root, self.client)

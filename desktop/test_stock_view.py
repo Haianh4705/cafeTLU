@@ -66,7 +66,7 @@ MOVEMENTS = {
 
 class StockReasonTests(unittest.TestCase):
     def setUp(self):
-        self.root = ttkb.Window(themename="flatly")
+        self.root = ttkb.Window(themename="bootstrap-light")
         import warm_theme
 
         warm_theme.install(self.root.style)
@@ -186,7 +186,7 @@ class FakeClient:
 
 class StockViewTest(unittest.TestCase):
     def setUp(self):
-        self.root = ttkb.Window(themename="flatly")
+        self.root = ttkb.Window(themename="bootstrap-light")
         self.root.withdraw()
         self.client = FakeClient()
         self.view = StockView(self.root, self.client)

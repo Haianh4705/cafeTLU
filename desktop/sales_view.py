@@ -486,6 +486,19 @@ class SalesView(ttkb.Frame):
                 self.message_label, self.message_var, "Ghi chú không thay đổi."
             )
             return
+        existing = 0
+        for current in self.cart.lines():
+            if current["menu_item"] == line["menu_item"] and current["note"] == new_note:
+                existing = current["quantity"]
+                break
+        if existing + line["quantity"] > MAX_QUANTITY:
+            _set_message(
+                self.message_label,
+                self.message_var,
+                f"Mỗi dòng tối đa {MAX_QUANTITY} món.",
+                tone="danger",
+            )
+            return
         self.cart.remove(line["menu_item"], note=line["note"])
         self.cart.add(
             {
