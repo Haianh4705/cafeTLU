@@ -144,15 +144,7 @@ class CategorySerializer(serializers.ModelSerializer):
 
 class MenuItemSerializer(serializers.ModelSerializer):
     category_name = serializers.ReadOnlyField(source="category.name")
-    name = serializers.CharField(
-        max_length=120,
-        validators=[
-            UniqueValidator(
-                queryset=MenuItem.objects.all(),
-                message="Món này đã tồn tại.",
-            )
-        ],
-    )
+    name = serializers.CharField(max_length=120)
 
     class Meta:
         model = MenuItem
@@ -166,6 +158,16 @@ class MenuItemSerializer(serializers.ModelSerializer):
             "description",
             "is_active",
         ]
+
+    def validate_name(self, value):
+        existing = MenuItem.objects.filter(name=value).exclude(pk=self.instance.pk if self.instance else None)
+        if existing.exists():
+            if existing.filter(is_active=True).exists():
+                raise serializers.ValidationError("Món này đã tồn tại.")
+            raise serializers.ValidationError(
+                "Món này đã ngừng bán. Hãy chọn món đó và bấm Bán lại."
+            )
+        return value
 
     def validate_price(self, value):
         if value <= 0:
@@ -338,15 +340,7 @@ class OrderCreateSerializer(serializers.Serializer):
 
 
 class IngredientSerializer(serializers.ModelSerializer):
-    name = serializers.CharField(
-        max_length=100,
-        validators=[
-            UniqueValidator(
-                queryset=Ingredient.objects.all(),
-                message="Nguyên liệu này đã tồn tại.",
-            )
-        ],
-    )
+    name = serializers.CharField(max_length=100)
     min_stock = serializers.DecimalField(
         max_digits=12,
         decimal_places=3,
@@ -366,6 +360,16 @@ class IngredientSerializer(serializers.ModelSerializer):
             "low_stock",
         ]
         read_only_fields = ["current_stock"]
+
+    def validate_name(self, value):
+        existing = Ingredient.objects.filter(name=value).exclude(pk=self.instance.pk if self.instance else None)
+        if existing.exists():
+            if existing.filter(is_active=True).exists():
+                raise serializers.ValidationError("Nguyên liệu này đã tồn tại.")
+            raise serializers.ValidationError(
+                "Nguyên liệu này đã ngừng dùng. Hãy chọn nguyên liệu đó và bấm Dùng lại."
+            )
+        return value
 
     def get_low_stock(self, obj):
         return obj.current_stock < obj.min_stock
