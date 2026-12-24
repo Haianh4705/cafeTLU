@@ -395,12 +395,26 @@ class ReportsView(ttkb.Frame):
                 tone="danger",
             )
             return False
-        params = (
-            _date_params(
-                self.date_from_var.get().strip(), self.date_to_var.get().strip()
+        date_from = self.date_from_var.get().strip()
+        date_to = self.date_to_var.get().strip()
+        for value in (date_from, date_to):
+            if value and not _valid_date(value):
+                _set_message(
+                    self.message_label,
+                    self.message_var,
+                    "Ngày phải có dạng YYYY-MM-DD.",
+                    tone="danger",
+                )
+                return False
+        if date_from and date_to and date_from > date_to:
+            _set_message(
+                self.message_label,
+                self.message_var,
+                "Từ ngày phải nhỏ hơn hoặc bằng Đến ngày.",
+                tone="danger",
             )
-            or None
-        )
+            return False
+        params = _date_params(date_from, date_to) or None
         try:
             content = self.client.download("reports/export/", params)
         except ApiError as error:

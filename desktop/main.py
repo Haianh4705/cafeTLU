@@ -56,7 +56,7 @@ def _valid_opening_cash(raw):
 
 class CafeApp(ttk.Window):
     def __init__(self, base_url=None):
-        super().__init__(title=APP_TITLE, themename="flatly", size=(1160, 720))
+        super().__init__(title=APP_TITLE, themename="bootstrap-light", size=(1160, 720))
         warm_theme.install(self.style)
         self.minsize(1000, 640)
         self.client = ApiClient() if base_url is None else ApiClient(base_url)

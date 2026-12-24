@@ -4,6 +4,7 @@ DEFAULT_BASE_URL = "http://127.0.0.1:8000/api"
 TIMEOUT_SECONDS = 10
 CONNECTION_ERROR_MESSAGE = "Không kết nối được máy chủ."
 DEFAULT_ERROR_MESSAGE = "Yêu cầu không thành công."
+SERVER_ERROR_MESSAGE = "Máy chủ gặp lỗi, thử lại sau."
 
 
 class ApiError(Exception):
@@ -139,6 +140,8 @@ class ApiClient:
         try:
             data = response.json()
         except ValueError:
+            if response.status_code >= 500:
+                raise ApiError(response.status_code, SERVER_ERROR_MESSAGE) from None
             raise ApiError(0, CONNECTION_ERROR_MESSAGE) from None
 
         if not response.ok:

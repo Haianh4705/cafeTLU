@@ -30,7 +30,7 @@ class FakeClient:
 
 class QuantityButtonTests(unittest.TestCase):
     def setUp(self):
-        self.root = ttkb.Window(themename="flatly")
+        self.root = ttkb.Window(themename="bootstrap-light")
         warm_theme.install(self.root.style)
         self.root.withdraw()
         self.view = SalesView(self.root, FakeClient())
@@ -84,6 +84,24 @@ class QuantityButtonTests(unittest.TestCase):
         self.assertEqual(self.quantity(), 999)
         self.assertIn("999", self.view.message_var.get())
 
+    def test_note_merge_respects_maximum(self):
+        self.view.cart.clear()
+        self.view.cart.add(
+            {"id": 1, "name": "Cà phê sữa", "price": "40000.00"}, 994, ""
+        )
+        self.view.cart.add(
+            {"id": 1, "name": "Cà phê sữa", "price": "40000.00"}, 10, "ít đá"
+        )
+        self.view._refresh_cart(select_index=1)
+        self.view.cart_tree.selection_set("1")
+        self.view.note_var.set("")
+        self.view._apply_note_selected()
+        self.assertIn("999", self.view.message_var.get())
+        lines = self.view.cart.lines()
+        self.assertEqual(2, len(lines))
+        self.assertEqual(994, lines[0]["quantity"])
+        self.assertEqual(10, lines[1]["quantity"])
+
     def test_without_selection_shows_message(self):
         self.view.cart_tree.selection_remove(*self.view.cart_tree.selection())
         self.view.increase_five_button.invoke()
@@ -96,7 +114,7 @@ class WarmThemeTests(unittest.TestCase):
         self.assertEqual(main.THEME_NAME, warm_theme.THEME_NAME)
 
     def test_window_uses_warm_theme(self):
-        root = ttkb.Window(themename="flatly")
+        root = ttkb.Window(themename="bootstrap-light")
         warm_theme.install(root.style)
         root.withdraw()
         try:

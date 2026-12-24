@@ -106,7 +106,7 @@ class FakeClient:
 
 class UsersViewTest(unittest.TestCase):
     def setUp(self):
-        self.root = ttkb.Window(themename="flatly")
+        self.root = ttkb.Window(themename="bootstrap-light")
         self.root.withdraw()
         self.client = FakeClient()
         self.view = UsersView(self.root, self.client)
