@@ -28,6 +28,22 @@ def _set_message(label, variable, text, tone="secondary"):
     variable.set(text)
 
 
+def _request_key(payload):
+    lines = sorted(
+        (
+            str(line.get("menu_item")),
+            line.get("quantity"),
+            line.get("note", ""),
+        )
+        for line in payload.get("items", [])
+    )
+    return (
+        tuple(lines),
+        payload.get("payment_method"),
+        payload.get("payment_reference", ""),
+    )
+
+
 class SalesView(ttkb.Frame):
     def __init__(self, parent, client: ApiClient, on_paid=None):
         super().__init__(parent, padding=10)
@@ -38,6 +54,7 @@ class SalesView(ttkb.Frame):
         self._items_by_key = {}
         self._checkout_in_flight = False
         self._pending_request_id = None
+        self._pending_request_key = None
         self.last_order = None
         self.last_invoice = None
         self._heading_font = ttkb.nametofont("TkDefaultFont").copy()
@@ -527,8 +544,13 @@ class SalesView(ttkb.Frame):
         payload["payment_method"] = method
         if method == "BANK_TRANSFER":
             payload["payment_reference"] = self.reference_var.get().strip()
-        if self._pending_request_id is None:
+        request_key = _request_key(payload)
+        if (
+            self._pending_request_id is None
+            or self._pending_request_key != request_key
+        ):
             self._pending_request_id = uuid.uuid4().hex
+            self._pending_request_key = request_key
         payload["request_id"] = self._pending_request_id
         self._checkout_in_flight = True
         self.pay_button.configure(state="disabled")
@@ -540,6 +562,9 @@ class SalesView(ttkb.Frame):
         except ApiError as error:
             self._checkout_in_flight = False
             self.pay_button.configure(state="normal")
+            if error.status not in (0, 409):
+                self._pending_request_id = None
+                self._pending_request_key = None
             _set_message(
                 self.message_label,
                 self.message_var,
@@ -562,6 +587,7 @@ class SalesView(ttkb.Frame):
     def _complete_payment(self, order):
         self._checkout_in_flight = False
         self._pending_request_id = None
+        self._pending_request_key = None
         self.cart.clear()
         self.note_var.set("")
         self.reference_var.set("")
