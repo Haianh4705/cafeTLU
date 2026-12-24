@@ -68,8 +68,9 @@ backups/      dữ liệu làm việc, không đóng gói
   trình; `main.py` gọi `warm_theme.install(self.style)` ngay sau khi tạo cửa sổ.
 - Desktop M8 thêm `menu_view.py`, `stock_view.py`, `reports_view.py` (bảng và biểu
   đồ matplotlib nhúng Tk, xuất Excel qua `ApiClient.download`), `audit_view.py`,
-  `users_view.py`. `main.py` dựng tab theo `TAB_LAYOUT`: STAFF hai tab, MANAGER
-  sáu tab, ADMIN bảy tab; tab không thuộc vai trò không được tạo.
+  `users_view.py`. `main.py` dựng tab theo `TAB_LAYOUT`: STAFF hai tab (Bán hàng,
+  Lịch sử đơn), MANAGER bốn tab (Thực đơn, Kho, Báo cáo, Nhật ký), ADMIN năm tab
+  (thêm Tài khoản); tab không thuộc vai trò không được tạo.
 - Đóng gói: `server/server_entry.py` chạy migrate rồi Waitress; khi đông cứng,
   `settings.py` tìm `.env` cạnh tệp thực thi, rồi `%APPDATA%\CafeTLU\.env`.
   `desktop/cafe_tlu.spec` gói font vào `assets/fonts`, `invoice_pdf.py` ưu tiên font

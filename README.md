@@ -181,14 +181,14 @@ dòng khác.
 
 ## Kiểm thử
 
-Backend, dùng database `test_cafe_tlu`, 164 test:
+Backend, dùng database `test_cafe_tlu`, 166 test:
 
 ```bash
 cd server
 ../.venv/bin/python manage.py test cafe --noinput
 ```
 
-Desktop, 160 test, dùng fake client nên không cần backend và không ghi database:
+Desktop, 163 test, dùng fake client nên không cần backend và không ghi database:
 
 ```bash
 .venv/bin/python -m unittest discover -s desktop -p "test_*.py"
@@ -232,7 +232,7 @@ server/                    Django REST Framework
                            Ingredient, StockMovement, AuditLog
     serializers.py         vào/ra API, validate ở biên
     views.py               các viewset và view xác thực
-    permissions.py         IsAdmin, IsManagerOrAdmin
+    permissions.py         IsAdmin, IsManagerOrAdmin, IsStaff
     audit.py               helper ghi AuditLog
     reports.py             gom số liệu báo cáo và dựng workbook Excel
     management/commands/   seed_data
@@ -254,13 +254,13 @@ desktop/                   Tkinter và ttkbootstrap
   users_view.py            tab tài khoản
   assets/fonts/            DejaVuSans.ttf
   cafe_tlu.spec            cấu hình PyInstaller cho desktop
-  test_*.py                160 unittest
+  test_*.py                163 unittest
 packaging/                 đóng gói Windows
   build_windows.ps1        tạo venv build, chạy PyInstaller, gọi Inno Setup
   cafe_server.spec         PyInstaller cho CafeTLU-Server
   installer.iss            script Inno Setup
   start_cafetlu.cmd        mở backend rồi mở desktop
-docs/                      kiến trúc, hợp đồng API, lộ trình, tiến độ, checklist
+docs/                      kiến trúc, hợp đồng API, tiến độ, checklist
 tai-lieu/                  đề bài và tài liệu tham khảo
 backups/                   dữ liệu làm việc, không đóng gói
 ```

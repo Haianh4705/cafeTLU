@@ -268,9 +268,16 @@ class TopItemsTests(ReportTestCase):
         first = self.manager.get("/api/reports/top-items/", {"limit": "1"})
         self.assertEqual(len(first.data), 1)
         self.assertEqual(first.data[0]["item_name"], "Cà phê sữa")
-        for value in ("0", "101", "abc", "-1"):
+        for value in ("0", "101", "abc", "-1", "1.5"):
             response = self.manager.get("/api/reports/top-items/", {"limit": value})
             self.assertEqual(response.status_code, 400)
+
+    def test_max_date_boundary_returns_400(self):
+        response = self.manager.get(
+            "/api/reports/summary/",
+            {"date_to": "9999-12-31"},
+        )
+        self.assertEqual(response.status_code, 400)
 
     def test_report_uses_current_item_name(self):
         MenuItem.objects.filter(pk=self.peach_tea.pk).update(name="Trà đào thanh long")

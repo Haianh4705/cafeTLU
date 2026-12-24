@@ -105,7 +105,12 @@ class ApiClient:
             try:
                 data = response.json()
             except ValueError:
-                raise ApiError(response.status_code, DEFAULT_ERROR_MESSAGE) from None
+                message = (
+                    SERVER_ERROR_MESSAGE
+                    if response.status_code >= 500
+                    else DEFAULT_ERROR_MESSAGE
+                )
+                raise ApiError(response.status_code, message) from None
             raise ApiError(response.status_code, _error_message(data))
         return response.content
 
@@ -142,6 +147,8 @@ class ApiClient:
         except ValueError:
             if response.status_code >= 500:
                 raise ApiError(response.status_code, SERVER_ERROR_MESSAGE) from None
+            if not response.ok:
+                raise ApiError(response.status_code, DEFAULT_ERROR_MESSAGE) from None
             raise ApiError(0, CONNECTION_ERROR_MESSAGE) from None
 
         if not response.ok:

@@ -79,7 +79,7 @@ trên máy Windows cùng ảnh chụp báo cáo.
 
 ## M8. Giao diện đầy đủ và đóng gói
 
-- [x] **M8.1.** STAFF chỉ thấy Bán hàng, Lịch sử đơn; MANAGER thấy thêm Thực đơn, Kho, Báo cáo, Nhật ký; ADMIN thấy thêm Tài khoản. Kiểm bằng ba phiên app thật và `test_main_tabs.py`.
+- [x] **M8.1.** STAFF thấy Bán hàng, Lịch sử đơn (2 tab); MANAGER thấy Thực đơn, Kho, Báo cáo, Nhật ký (4 tab); ADMIN thấy thêm Tài khoản (5 tab). Kiểm bằng ba phiên app thật và `test_main_tabs.py`.
 - [x] **M8.2.** MANAGER tạo món `zz-m8-item` 25.000, sửa giá 27.000, ngừng bán rồi bán lại được từ tab Thực đơn.
 - [x] **M8.3.** MANAGER điều chỉnh Sữa tươi 1000 lên 1200 kèm lý do, thấy movement +200; tab Kho hiện dòng dưới ngưỡng cảnh báo.
 - [x] **M8.4.** Báo cáo hôm nay của MANAGER khớp đơn 115.000: 1 đơn, CASH 115.000, top Cà phê sữa 2, Croissant bơ 1; xuất Excel mở bằng openpyxl, bốn trang, tổng 115000.

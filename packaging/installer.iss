@@ -26,7 +26,7 @@ Source: "..\.env.example"; DestDir: "{app}"; Flags: ignoreversion
 [Icons]
 Name: "{autoprograms}\CafeTLU\Start CafeTLU"; Filename: "{app}\start_cafetlu.cmd"; WorkingDir: "{app}"
 Name: "{autoprograms}\CafeTLU\CafeTLU Server"; Filename: "{app}\CafeTLU-Server.exe"; WorkingDir: "{app}"
-Name: "{autodesktop}\CafeTLU"; Filename: "{app}\CafeTLU.exe"; WorkingDir: "{app}"; Tasks: desktopicon
+Name: "{autodesktop}\CafeTLU"; Filename: "{app}\start_cafetlu.cmd"; WorkingDir: "{app}"; IconFilename: "{app}\CafeTLU.exe"; Tasks: desktopicon
 
 [Run]
 Filename: "{app}\start_cafetlu.cmd"; Description: "Mo CafeTLU ngay sau khi cai"; Flags: nowait postinstall skipifsilent

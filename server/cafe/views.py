@@ -95,7 +95,7 @@ class LoginView(APIView):
         raw_password = data.get("password")
         username = raw_username.strip() if isinstance(raw_username, str) else ""
         password = raw_password if isinstance(raw_password, str) else ""
-        user = User.objects.filter(username=username).first()
+        user = User.objects.filter(username__iexact=username).first()
         if user is not None:
             failure_key = f"login_failed:user:{user.pk}"
         elif username:
@@ -175,37 +175,44 @@ class UserViewSet(viewsets.ModelViewSet):
     http_method_names = ["get", "post", "patch", "delete", "head", "options"]
 
     def update(self, request, *args, **kwargs):
-        user = self.get_object()
-        was_active = user.is_active
-        old_role = user.role
-        response = super().update(request, *args, **kwargs)
-        if response.status_code == status.HTTP_200_OK:
-            user.refresh_from_db()
-            if not was_active and user.is_active:
-                log_action(
-                    request.user,
-                    "USER_APPROVE",
-                    "User",
-                    str(user.id),
-                    f"Duyệt tài khoản {user.username}",
-                )
-            if was_active and not user.is_active:
-                log_action(
-                    request.user,
-                    "USER_LOCK",
-                    "User",
-                    str(user.id),
-                    f"Khoá tài khoản {user.username}",
-                )
-            if old_role != user.role:
-                log_action(
-                    request.user,
-                    "USER_ROLE",
-                    "User",
-                    str(user.id),
-                    f"{user.username}: {old_role} -> {user.role}",
-                )
-        return response
+        with transaction.atomic():
+            # Lock active admins so concurrent updates cannot remove the last one.
+            list(
+                User.objects.select_for_update()
+                .filter(role=User.Role.ADMIN, is_active=True)
+                .values_list("pk", flat=True)
+            )
+            user = User.objects.select_for_update().get(pk=self.get_object().pk)
+            was_active = user.is_active
+            old_role = user.role
+            response = super().update(request, *args, **kwargs)
+            if response.status_code == status.HTTP_200_OK:
+                user.refresh_from_db()
+                if not was_active and user.is_active:
+                    log_action(
+                        request.user,
+                        "USER_APPROVE",
+                        "User",
+                        str(user.id),
+                        f"Duyệt tài khoản {user.username}",
+                    )
+                if was_active and not user.is_active:
+                    log_action(
+                        request.user,
+                        "USER_LOCK",
+                        "User",
+                        str(user.id),
+                        f"Khoá tài khoản {user.username}",
+                    )
+                if old_role != user.role:
+                    log_action(
+                        request.user,
+                        "USER_ROLE",
+                        "User",
+                        str(user.id),
+                        f"{user.username}: {old_role} -> {user.role}",
+                    )
+            return response
 
     def destroy(self, request, *args, **kwargs):
         user = self.get_object()
@@ -476,6 +483,7 @@ def order_matches_request(order, data):
     return (
         existing_lines == wanted_lines
         and order.payment_method == data["payment_method"]
+        and order.total_amount == data["total_amount"]
         and order.received_amount == data["received_amount"]
         and order.change_amount == data["change_amount"]
         and order.payment_reference == data["payment_reference"]
@@ -513,7 +521,7 @@ class OrderViewSet(
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
         request_id = data["request_id"]
-        for attempt in range(5):
+        for attempt in range(10):
             try:
                 with transaction.atomic():
                     if request_id is not None:
@@ -582,18 +590,18 @@ class OrderViewSet(
                             quantity=line["quantity"],
                             note=line["note"],
                         )
+                    log_action(
+                        request.user,
+                        "ORDER_CREATE",
+                        "Order",
+                        str(order.id),
+                        f"{order.invoice_number}, tổng {order.total_amount}",
+                    )
             except IntegrityError:
-                if attempt == 4:
+                if attempt == 9:
                     raise
                 continue
             order = self.get_queryset().get(pk=order.pk)
-            log_action(
-                request.user,
-                "ORDER_CREATE",
-                "Order",
-                str(order.id),
-                f"{order.invoice_number}, tổng {order.total_amount}",
-            )
             return Response(
                 OrderSerializer(order).data,
                 status=status.HTTP_201_CREATED,

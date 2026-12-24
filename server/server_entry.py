@@ -12,8 +12,18 @@ def main():
     import django
     from django.core.management import call_command
 
-    django.setup()
-    call_command("migrate", interactive=False, verbosity=0)
+    try:
+        django.setup()
+        call_command("migrate", interactive=False, verbosity=0)
+    except Exception as exc:
+        print(f"Loi khoi dong CafeTLU Server: {exc}", flush=True)
+        print("Kiem tra tep .env va dam bao MySQL dang chay.", flush=True)
+        if getattr(sys, "frozen", False):
+            try:
+                input("Nhan Enter de dong cua so...")
+            except EOFError:
+                pass
+        raise SystemExit(1) from exc
 
     from config.wsgi import application
     from waitress import serve

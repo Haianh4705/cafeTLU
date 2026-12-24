@@ -276,6 +276,14 @@ class MenuViewTest(unittest.TestCase):
             self.view.message_var.get(),
         )
 
+    def test_mixed_separator_price_is_rejected(self):
+        from decimal import Decimal
+        from menu_view import _parse_price
+
+        self.assertIsNone(_parse_price("1,000.000"))
+        self.assertEqual(Decimal("1000000"), _parse_price("1.000.000"))
+        self.assertEqual(Decimal("1000000"), _parse_price("1,000,000"))
+
 
 if __name__ == "__main__":
     unittest.main()

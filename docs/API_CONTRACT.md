@@ -115,7 +115,8 @@ Giá dùng `Decimal(10,2)`. Không có trường ảnh trong bản này.
 | GET | `/shifts/current/` | Đã đăng nhập | Ca OPEN của mình, bọc trong `shift`. |
 | POST | `/shifts/open/` | NHÂN VIÊN | Mở ca bằng `opening_cash`; QUẢN LÝ, ADMIN nhận 403. |
 | POST | `/shifts/{id}/close/` | Chủ ca, ADMIN | Đóng ca bằng `closing_cash`. |
-| GET | `/shifts/` | QUẢN LÝ, ADMIN | Danh sách ca để đối soát. |
+| GET | `/shifts/` | QUẢN LÝ, ADMIN | Danh sách ca để đối soát, mới nhất trước (`-opened_at`, `-id`). |
+| GET | `/shifts/{id}/` | QUẢN LÝ, ADMIN | Chi tiết một ca. |
 
 Mỗi người chỉ có tối đa một ca OPEN. Mở ca lần hai trả 409. Đóng ca lưu tiền mặt dự
 kiến và chênh lệch.
@@ -170,8 +171,9 @@ Quy tắc:
 - `request_id` là tuỳ chọn, tối đa 64 ký tự. Client giữ một mã cho mỗi lần thanh
   toán; gửi lại cùng mã nhận 200 kèm đúng đơn cũ, không tạo đơn thứ hai. Mã đã
   thuộc người khác trả 409. Cùng mã nhưng khác danh sách món, số lượng, ghi chú,
-  phương thức thanh toán, tiền nhận, tiền thừa hoặc tham chiếu cũng trả 409 và
-  không trả đơn cũ. Bỏ trống thì mỗi lần POST là một đơn mới.
+  phương thức thanh toán, tổng tiền hoặc tham chiếu cũng trả 409 và không trả đơn
+  cũ. Với `CASH`, backend chuẩn hoá `received_amount = total_amount` và
+  `change_amount = 0` trước khi so sánh. Bỏ trống thì mỗi lần POST là một đơn mới.
 - Response trả đơn đã lưu, gồm `id`, `invoice_number`, `shift`, `username`,
   `payment_method`, `received_amount`, `change_amount`, `payment_reference`,
   `total_amount`, `paid_at` và `items`. Với CASH, `change_amount` luôn `"0.00"`. Mỗi dòng gồm `id`, `menu_item`,
@@ -185,6 +187,7 @@ Quy tắc:
 | Method | Path | Quyền | Mục đích |
 |---|---|---|---|
 | GET | `/ingredients/` | QUẢN LÝ, ADMIN | Danh sách nguyên liệu. |
+| GET | `/ingredients/{id}/` | QUẢN LÝ, ADMIN | Chi tiết một nguyên liệu. |
 | POST | `/ingredients/` | QUẢN LÝ, ADMIN | Thêm nguyên liệu. |
 | PATCH | `/ingredients/{id}/` | QUẢN LÝ, ADMIN | Sửa tên, đơn vị, ngưỡng, trạng thái. |
 | DELETE | `/ingredients/{id}/` | QUẢN LÝ, ADMIN | Ngừng dùng nguyên liệu. |

@@ -14,9 +14,9 @@ giao diện và tệp đóng gói trên macOS, còn build và chạy bộ cài t
 - Repo Git có commit nền `2e9f535`.
 - `server/` đã cấu hình MySQL, health API và app `cafe`.
 - `desktop/` có đủ tab M7, M8; `packaging/` có script build, spec server, installer, shortcut.
-- Desktop 160 unittest xanh; 164 test backend xanh.
-- Test tự động backend chạy bằng `manage.py test cafe`, 164 test.
-- Test desktop chạy bằng `python -m unittest discover -s desktop -p "test_*.py"`, 160 test.
+- Desktop 163 unittest xanh; 166 test backend xanh.
+- Test tự động backend chạy bằng `manage.py test cafe`, 166 test.
+- Test desktop chạy bằng `python -m unittest discover -s desktop -p "test_*.py"`, 163 test.
 - MySQL đã nạp bảng múi giờ (`mysql_tzinfo_to_sql`), `CONVERT_TZ` chạy đúng.
 - Repo đẩy lên GitHub `Haianh4705/cafeTLU` ở nhánh `main`.
 
@@ -62,7 +62,7 @@ giao diện và tệp đóng gói trên macOS, còn build và chạy bộ cài t
 - Xoá loại còn món trả 400; xoá loại rỗng trả 204.
 - Lọc `q`, `category`, `price_min`, `price_max`, `is_active` và `ordering` chạy
   đúng, sắp xếp ổn định theo `name` rồi `id`.
-- Tham số giá sai kiểu hoặc `nan` bị bỏ qua, không trả 500.
+- Tham số giá sai kiểu hoặc `nan` trả 400 kèm tên tham số.
 - `python manage.py seed_data` tạo 4 loại và 8 món, chạy lại không nhân đôi.
 - Không còn route khuyến mãi hay bàn; `/api/promotions/` và `/api/tables/` trả 404.
 
@@ -80,7 +80,7 @@ giao diện và tệp đóng gói trên macOS, còn build và chạy bộ cài t
 
 - `POST /api/orders/` chỉ khi có ca OPEN; không có ca trả 409 và không tạo đơn.
 - Giá lấy từ `MenuItem` lúc bán, chụp `item_name` và `unit_price` vào `OrderItem`.
-- 2 Cà phê sữa và 1 Croissant bơ ra 115.000, CASH nhận 200.000 trả thừa 85.000.
+- 2 Cà phê sữa và 1 Croissant bơ ra 115.000 (bản M4 ban đầu thu nhận 200.000 trả thừa 85.000; từ 23/12/2026 CASH thu đúng giá, `change_amount = 0`).
 - Số hoá đơn `INV-YYYYMMDD-000001` tăng theo ngày Việt Nam.
 - `request_id` tuỳ chọn chống bấm đôi: gửi lại nhận 200 cùng đơn cũ, không tạo thêm.
 - Đơn CASH được cộng vào `expected_cash` khi đóng ca; chuyển khoản thì không.
@@ -122,17 +122,17 @@ giao diện và tệp đóng gói trên macOS, còn build và chạy bộ cài t
 - `desktop/invoice_pdf.py` xuất hoá đơn A4 bằng ReportLab với DejaVuSans đóng gói
   trong `desktop/assets/fonts`.
 - Chạy app Tkinter thật với backend thật: đăng nhập staff, mở ca 100.000, giỏ 2 Cà
-  phê sữa và 1 Croissant bơ tổng 115.000, CASH nhận 200.000 báo tiền thừa 85.000,
-  giỏ trống, lịch sử có hoá đơn mới, PDF mở đủ dấu tiếng Việt, đăng xuất xoá token,
-  đóng app làm mất giỏ.
+  phê sữa và 1 Croissant bơ tổng 115.000 (bản M7 ban đầu thử nhận 200.000 trả thừa
+  85.000; từ 23/12/2026 CASH thu đúng giá), giỏ trống, lịch sử có hoá đơn mới, PDF
+  mở đủ dấu tiếng Việt, đăng xuất xoá token, đóng app làm mất giỏ.
 - 52 unittest desktop xanh; DB dọn về nền sau khi thử.
 
 ## Kết quả M8 trên macOS
 
 - Thêm các tab Thực đơn, Kho, Báo cáo (bảng, biểu đồ matplotlib, xuất Excel),
   Nhật ký, Tài khoản; `main.py` ẩn hẳn tab không thuộc vai trò.
-- Chạy app Tkinter thật với backend thật: STAFF hai tab, MANAGER sáu tab, ADMIN
-  bảy tab. MANAGER tạo món, sửa giá, ngừng bán rồi bán lại; điều chỉnh Sữa tươi
+- Chạy app Tkinter thật với backend thật: từ 23/12/2026 STAFF 2 tab, MANAGER 4 tab,
+  ADMIN 5 tab (ban đầu M8 thử 2/6/7 trước khi bỏ tab Bán hàng của quản lý/admin). MANAGER tạo món, sửa giá, ngừng bán rồi bán lại; điều chỉnh Sữa tươi
   1000 lên 1200 với movement +200; báo cáo 1 đơn 115.000 và Excel bốn trang mở
   bằng openpyxl; xem nhật ký. ADMIN tạo, duyệt, đặt lại mật khẩu và xoá tài khoản.
 - Thêm `ApiClient.download`, font trong `sys._MEIPASS`; settings tìm `.env` cạnh

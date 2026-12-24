@@ -48,6 +48,8 @@ def get_date_range(query_params):
     if start_date is not None and end_date is not None and start_date > end_date:
         raise ValidationError({"date_from": "date_from phải trước hoặc bằng date_to."})
     start_utc = _local_midnight(start_date) if start_date is not None else None
+    if end_date == date.max:
+        raise ValidationError({"date_to": "Ngày date_to không hợp lệ, vượt quá giới hạn."})
     end_utc = (
         _local_midnight(end_date + timedelta(days=1))
         if end_date is not None

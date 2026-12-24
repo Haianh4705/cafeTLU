@@ -332,6 +332,24 @@ class OrderIdempotencyTests(OrderTestCase):
         self.assertEqual(Order.objects.count(), 1)
         self.assertEqual(OrderItem.objects.count(), 2)
 
+    def test_replay_bank_transfer_after_price_change_returns_409(self):
+        first = self.post_order(
+            self.staff,
+            payment_method="BANK_TRANSFER",
+            payment_reference="FT001",
+            request_id="REQ-PRICE",
+        )
+        self.assertEqual(first.status_code, 201)
+        MenuItem.objects.filter(pk=self.milk_coffee.pk).update(price="50000.00")
+        replay = self.post_order(
+            self.staff,
+            payment_method="BANK_TRANSFER",
+            payment_reference="FT001",
+            request_id="REQ-PRICE",
+        )
+        self.assertEqual(replay.status_code, 409)
+        self.assertEqual(Order.objects.count(), 1)
+
 
 class OrderAccessTests(OrderTestCase):
     def setUp(self):
@@ -357,13 +375,13 @@ class OrderAccessTests(OrderTestCase):
     def test_manager_and_admin_list_all_orders(self):
         self.open_shift(self.other_staff)
         other_order = self.post_order(self.other_staff).data
-        expected = {self.staff_order["id"], other_order["id"]}
+        expected = [self.staff_order["id"], other_order["id"]]
         for client in (self.manager, self.admin):
             with self.subTest(client=client):
                 response = client.get("/api/orders/")
                 self.assertEqual(response.status_code, 200)
                 self.assertEqual(
-                    {row["id"] for row in response.data},
+                    [row["id"] for row in response.data],
                     expected,
                 )
 

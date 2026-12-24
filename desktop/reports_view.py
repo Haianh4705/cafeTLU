@@ -13,6 +13,7 @@ from matplotlib.ticker import FuncFormatter
 
 from api_client import ApiClient, ApiError
 from invoice_pdf import format_money
+from warm_theme import PALETTE
 
 DATE_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 SUMMARY_COLUMNS = ("metric", "value")
@@ -207,6 +208,7 @@ class ReportsView(ttkb.Frame):
         self.chart_widget = self.chart_canvas.get_tk_widget()
         self.chart_widget.configure(width=CHART_WIDTH, height=CHART_HEIGHT)
         self.chart_widget.grid(row=0, column=0, sticky="ew")
+        self.chart_widget.bind("<Destroy>", self._cancel_chart_idle_draw, add="+")
 
         daily_frame = ttkb.Labelframe(left, text="Doanh thu theo ngày", padding=6)
         daily_frame.grid(row=1, column=0, sticky="nsew", pady=(8, 0))
@@ -386,17 +388,16 @@ class ReportsView(ttkb.Frame):
         )
         return True
 
-    def export_excel(self, path):
-        if not path:
-            _set_message(
-                self.message_label,
-                self.message_var,
-                "Chưa chọn nơi lưu tệp Excel.",
-                tone="danger",
-            )
-            return False
-        date_from = self.date_from_var.get().strip()
-        date_to = self.date_to_var.get().strip()
+    def _cancel_chart_idle_draw(self, _event=None):
+        idle_id = getattr(self.chart_canvas, "_idle_draw_id", None)
+        if idle_id:
+            try:
+                self.chart_widget.after_cancel(idle_id)
+            except Exception:
+                pass
+            self.chart_canvas._idle_draw_id = None
+
+    def _validate_dates(self, date_from, date_to):
         for value in (date_from, date_to):
             if value and not _valid_date(value):
                 _set_message(
@@ -413,6 +414,21 @@ class ReportsView(ttkb.Frame):
                 "Từ ngày phải nhỏ hơn hoặc bằng Đến ngày.",
                 tone="danger",
             )
+            return False
+        return True
+
+    def export_excel(self, path):
+        if not path:
+            _set_message(
+                self.message_label,
+                self.message_var,
+                "Chưa chọn nơi lưu tệp Excel.",
+                tone="danger",
+            )
+            return False
+        date_from = self.date_from_var.get().strip()
+        date_to = self.date_to_var.get().strip()
+        if not self._validate_dates(date_from, date_to):
             return False
         params = _date_params(date_from, date_to) or None
         try:
@@ -477,6 +493,10 @@ class ReportsView(ttkb.Frame):
         return f"cafetlu-report-{start}-{end}.xlsx"
 
     def _export_from_dialog(self):
+        date_from = self.date_from_var.get().strip()
+        date_to = self.date_to_var.get().strip()
+        if not self._validate_dates(date_from, date_to):
+            return
         path = filedialog.asksaveasfilename(
             parent=self,
             title="Xuất báo cáo Excel",
@@ -576,8 +596,8 @@ class ReportsView(ttkb.Frame):
             dates = [str(row.get("date") or "") for row in self.daily]
             try:
                 bar_color = self.winfo_toplevel().style.colors.secondary
-            except Exception:
-                bar_color = "#ab4a0b"
+            except AttributeError:
+                bar_color = PALETTE["secondary"]
             axes.bar(positions, values, color=bar_color)
             axes.set_xticks(positions)
             axes.set_xticklabels(

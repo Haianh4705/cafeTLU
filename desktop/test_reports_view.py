@@ -394,6 +394,14 @@ class ReportsViewTest(unittest.TestCase):
         self.assertEqual(4, len(self.client.calls))
         self.assertIn("Đã tải báo cáo", self.view.message_var.get())
 
+    def test_export_button_rejects_invalid_date_before_dialog(self):
+        self.view.date_from_var.set("2026-99-99")
+        with mock.patch("reports_view.filedialog.asksaveasfilename") as ask:
+            self.view.export_button.invoke()
+        ask.assert_not_called()
+        self.assertEqual([], self.client.calls_to("DOWNLOAD", "reports/export/"))
+        self.assertIn("YYYY-MM-DD", self.view.message_var.get())
+
 
 if __name__ == "__main__":
     unittest.main()

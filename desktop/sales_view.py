@@ -570,6 +570,7 @@ class SalesView(ttkb.Frame):
         _set_message(
             self.message_label, self.message_var, "Đang gửi yêu cầu thanh toán..."
         )
+        self.update_idletasks()
         try:
             order = self.client.post("orders/", payload)
         except ApiError as error:

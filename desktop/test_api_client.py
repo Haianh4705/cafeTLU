@@ -386,6 +386,35 @@ class TransportErrorTests(ApiClientTestCase):
         self.assertEqual(caught.exception.status, 500)
         self.assertEqual(caught.exception.message, SERVER_ERROR_MESSAGE)
 
+    def test_non_json_client_error_preserves_status(self):
+        self.client.token = "tok"
+        self.queue(401, b"<html>Unauthorized</html>", "text/html")
+
+        with self.assertRaises(ApiError) as caught:
+            self.client.get("items/")
+
+        self.assertEqual(caught.exception.status, 401)
+        self.assertIsNone(self.client.token)
+
+    def test_download_non_json_server_error(self):
+        self.queue(500, b"<html>Internal Server Error</html>", "text/html")
+
+        with self.assertRaises(ApiError) as caught:
+            self.client.download("reports/export/")
+
+        self.assertEqual(caught.exception.status, 500)
+        self.assertEqual(caught.exception.message, SERVER_ERROR_MESSAGE)
+
+    def test_download_401_clears_token(self):
+        self.client.token = "tok"
+        self.queue(401, b"<html>Unauthorized</html>", "text/html")
+
+        with self.assertRaises(ApiError) as caught:
+            self.client.download("reports/export/")
+
+        self.assertEqual(caught.exception.status, 401)
+        self.assertIsNone(self.client.token)
+
 
 if __name__ == "__main__":
     unittest.main()

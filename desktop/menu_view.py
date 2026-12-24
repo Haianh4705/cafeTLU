@@ -10,7 +10,7 @@ ALL_CATEGORIES = "Tất cả loại"
 CATEGORY_COLUMNS = ("id", "name", "description")
 ITEM_COLUMNS = ("id", "name", "category_name", "price", "unit", "is_active")
 
-_GROUPED_MONEY = re.compile(r"\d{1,3}(?:([.,])\d{3})+")
+_GROUPED_MONEY = re.compile(r"\d{1,3}(?:(?:\.\d{3})+|(?:,\d{3})+)")
 _VIETNAMESE_MONEY = re.compile(r"\d{1,3}(?:\.\d{3})+,\d{1,2}")
 _PLAIN_MONEY = re.compile(r"\d+")
 _DECIMAL_MONEY = re.compile(r"\d+[.,]\d{1,2}")

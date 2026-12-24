@@ -9,7 +9,7 @@ CafeTLU 2.1 — ứng dụng quản lý quán cà phê (đồ án Python), hai p
 - `server/`: Django 5.2 + DRF + MySQL 8.4, một app nghiệp vụ duy nhất `cafe`, nghe `127.0.0.1:8000`.
 - `desktop/`: Tkinter + ttkbootstrap, gọi API qua HTTP, giữ token và giỏ món chỉ trong RAM.
 - `packaging/`: PyInstaller + Inno Setup cho Windows (chưa build/chạy thật trên Windows).
-- `docs/`: hợp đồng API, kiến trúc, roadmap, progress, checklist kiểm thử.
+- `docs/`: hợp đồng API, kiến trúc, progress, checklist kiểm thử.
 
 Tài liệu nguồn chuẩn: `README.md` (tổng quan + quy tắc đã chốt), `docs/ARCHITECTURE.md` (quy ước triển khai), `docs/API_CONTRACT.md` (mã trạng thái từng endpoint), `docs/PROGRESS.md` (trạng thái mốc). Dự án viết tiếng Việt — giữ tiếng Việt trong thông báo lỗi UI, dữ liệu mẫu và tài liệu.
 
@@ -45,9 +45,9 @@ pwsh packaging\build_windows.ps1
 
 ## Kiến trúc & luồng dữ liệu
 
-- **Backend một app `cafe`**: `models.py` → `serializers.py` (validate ở biên) → `views.py` (viewset + view đăng nhập/đăng ký) → `permissions.py` (`IsAdmin`, `IsManagerOrAdmin`). Nghiệp vụ phụ trợ: `audit.py` (ghi `AuditLog`), `reports.py` (gom số liệu + dựng workbook Excel từ cùng một hàm, nên API và Excel không thể lệch nhau).
+- **Backend một app `cafe`**: `models.py` → `serializers.py` (validate ở biên) → `views.py` (viewset + view đăng nhập/đăng ký) → `permissions.py` (`IsAdmin`, `IsManagerOrAdmin`, `IsStaff`). Nghiệp vụ phụ trợ: `audit.py` (ghi `AuditLog`), `reports.py` (gom số liệu + dựng workbook Excel từ cùng một hàm, nên API và Excel không thể lệch nhau).
 - **Xác thực**: DRF `TokenAuthentication` (`Authorization: Token <key>`), mỗi user một token. Desktop không gọi `/auth/refresh/`; gặp 401 thì quay về màn hình đăng nhập.
-- **Phân quyền 3 vai trò** `ADMIN`, `QUẢN LÝ` (`MANAGER`), `NHÂN VIÊN` (`STAFF`). Desktop ẩn tab theo `TAB_LAYOUT` trong `desktop/main.py` (STAFF: Bán hàng + Lịch sử đơn; MANAGER: 6 tab; ADMIN: 7 tab). API tự kiểm quyền độc lập với UI.
+- **Phân quyền 3 vai trò** `ADMIN`, `QUẢN LÝ` (`MANAGER`), `NHÂN VIÊN` (`STAFF`). Desktop ẩn tab theo `TAB_LAYOUT` trong `desktop/main.py` (STAFF: 2 tab Bán hàng + Lịch sử đơn; MANAGER: 4 tab Thực đơn + Kho + Báo cáo + Nhật ký; ADMIN: 5 tab, thêm Tài khoản). API tự kiểm quyền độc lập với UI.
 - **Desktop**: `main.py` dựng cửa sổ/đăng nhập/mở ca/tab; `api_client.py` là lớp HTTP duy nhất (token trong RAM, `ApiError` tiếng Việt, `download()` cho file); `cart.py` là giỏ món thuần Python; mỗi `*_view.py` là một tab. Theme `cafetlu-warm` khai báo tập trung trong `warm_theme.py` và dùng chung cho UI, PDF (`invoice_pdf.py`) và Excel.
 - **Test desktop** dùng fake client truyền vào các view (`base_url`/client param), không chạm mạng hay DB. Test view Tk dựng root rồi huỷ — ttkbootstrap chỉ cho một root mỗi tiến trình và `warm_theme.install(style)` cần gọi sau khi tạo cửa sổ.
 
