@@ -1,12 +1,14 @@
 import os
 import sys
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import ttkbootstrap as ttkb
 
 from api_client import ApiError
+import users_view
 from users_view import UsersView
 
 USERS = [
@@ -399,6 +401,7 @@ class UsersViewTest(unittest.TestCase):
         self.assertEqual(1, len(patches))
         self.assertEqual(
             {
+                "username": "staff",
                 "full_name": "Lê Nhân Viên Mới",
                 "email": "le@cafetlu.vn",
                 "phone": "0900000003",
@@ -410,6 +413,22 @@ class UsersViewTest(unittest.TestCase):
         )
         self.assertEqual("", self.view.password_var.get())
         self.assertIn("Đã cập nhật tài khoản staff.", self.view.message_var.get())
+
+    def test_save_button_patches_new_username(self):
+        self._select("3")
+        self.view.username_var.set("  staff_moi  ")
+        self.view.save_button.invoke()
+        patches = self.client.calls_to("PATCH", "users/3/")
+        self.assertEqual(1, len(patches))
+        self.assertEqual("staff_moi", patches[0][2]["username"])
+        self.assertIn("Đã cập nhật tài khoản staff_moi.", self.view.message_var.get())
+
+    def test_save_button_rejects_empty_username(self):
+        self._select("3")
+        self.view.username_var.set("   ")
+        self.view.save_button.invoke()
+        self.assertEqual([], self.client.calls_to("PATCH", "users/3/"))
+        self.assertEqual("Tên đăng nhập không được để trống.", self.view.message_var.get())
 
     def test_create_button_posts_form_fields(self):
         self.view.username_var.set("barista")
@@ -438,15 +457,26 @@ class UsersViewTest(unittest.TestCase):
 
     def test_toggle_button_locks_selected_active_user(self):
         self._select("2")
-        self.view.toggle_active_button.invoke()
+        with mock.patch.object(users_view.messagebox, "askyesno", return_value=True) as ask:
+            self.view.toggle_active_button.invoke()
+        self.assertEqual(1, ask.call_count)
         patches = self.client.calls_to("PATCH", "users/2/")
         self.assertEqual(1, len(patches))
         self.assertEqual({"is_active": False}, patches[0][2])
         self.assertIn("Đã khoá tài khoản manager.", self.view.message_var.get())
 
+    def test_toggle_button_keeps_user_active_when_lock_cancelled(self):
+        self._select("2")
+        with mock.patch.object(users_view.messagebox, "askyesno", return_value=False):
+            self.view.toggle_active_button.invoke()
+        self.assertEqual([], self.client.calls_to("PATCH", "users/2/"))
+        self.assertTrue(self.client.users[1]["is_active"])
+
     def test_toggle_button_approves_selected_pending_user(self):
         self._select("3")
-        self.view.toggle_active_button.invoke()
+        with mock.patch.object(users_view.messagebox, "askyesno") as ask:
+            self.view.toggle_active_button.invoke()
+        self.assertEqual(0, ask.call_count)
         patches = self.client.calls_to("PATCH", "users/3/")
         self.assertEqual({"is_active": True}, patches[0][2])
         self.assertIn("Đã duyệt tài khoản staff.", self.view.message_var.get())
@@ -462,11 +492,20 @@ class UsersViewTest(unittest.TestCase):
 
     def test_delete_button_deletes_selected_user(self):
         self._select("3")
-        self.view.delete_button.invoke()
+        with mock.patch.object(users_view.messagebox, "askyesno", return_value=True) as ask:
+            self.view.delete_button.invoke()
+        self.assertEqual(1, ask.call_count)
         self.assertEqual(1, len(self.client.calls_to("DELETE", "users/3/")))
         self.assertIsNone(self.view.selected_user_id)
         self.assertEqual("", self.view.username_var.get())
         self.assertIn("Đã xoá tài khoản staff.", self.view.message_var.get())
+
+    def test_delete_button_keeps_user_when_cancelled(self):
+        self._select("3")
+        with mock.patch.object(users_view.messagebox, "askyesno", return_value=False):
+            self.view.delete_button.invoke()
+        self.assertEqual([], self.client.calls_to("DELETE", "users/3/"))
+        self.assertEqual(3, self.view.selected_user_id)
 
     def test_refresh_failure_sets_message(self):
         self.client.errors[("GET", "users/")] = ApiError(403, "Không đủ quyền.")

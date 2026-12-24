@@ -1,3 +1,5 @@
+from tkinter import messagebox
+
 import ttkbootstrap as ttkb
 
 from api_client import ApiClient, ApiError
@@ -649,7 +651,17 @@ class UsersView(ttkb.Frame):
                 tone="danger",
             )
             return
+        username = self.username_var.get().strip()
+        if not username:
+            _set_message(
+                self.message_label,
+                self.message_var,
+                "Tên đăng nhập không được để trống.",
+                tone="danger",
+            )
+            return
         data = {
+            "username": username,
             "full_name": self.full_name_var.get().strip(),
             "email": self.email_var.get().strip(),
             "phone": self.phone_var.get().strip(),
@@ -679,7 +691,17 @@ class UsersView(ttkb.Frame):
                 tone="danger",
             )
             return
-        self.set_user_active(self.selected_user_id, not bool(user.get("is_active")))
+        if not bool(user.get("is_active")):
+            self.set_user_active(self.selected_user_id, True)
+            return
+        label = self._user_label(self.selected_user_id)
+        if not messagebox.askyesno(
+            "Khoá tài khoản",
+            f"Khoá tài khoản {label}?",
+            parent=self,
+        ):
+            return
+        self.set_user_active(self.selected_user_id, False)
 
     def _reset_selected_password(self):
         if self.selected_user_id is None:
@@ -700,5 +722,12 @@ class UsersView(ttkb.Frame):
                 f"{SELECT_USER_MESSAGE} Không có gì để xoá.",
                 tone="danger",
             )
+            return
+        label = self._user_label(self.selected_user_id)
+        if not messagebox.askyesno(
+            "Xoá tài khoản",
+            f"Xoá tài khoản {label}? Thao tác này không hoàn tác được.",
+            parent=self,
+        ):
             return
         self.delete_user(self.selected_user_id)

@@ -73,10 +73,13 @@ class AdminUserSerializer(serializers.ModelSerializer):
         ]
 
     def validate_password(self, value):
-        username = ""
+        username = None
         if isinstance(self.initial_data, dict):
-            username = self.initial_data.get("username", "")
-        candidate = self.instance or User(username=username if isinstance(username, str) else "")
+            username = self.initial_data.get("username")
+        if isinstance(username, str) and username.strip():
+            candidate = User(username=username.strip())
+        else:
+            candidate = self.instance or User()
         try:
             validate_password(value, user=candidate)
         except DjangoValidationError as exc:

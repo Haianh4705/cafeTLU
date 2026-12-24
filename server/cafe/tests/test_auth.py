@@ -146,6 +146,46 @@ class UserAdminTests(TestCase):
         self.admin.refresh_from_db()
         self.assertTrue(self.admin.is_active)
 
+    def test_admin_can_change_username(self):
+        response = self.as_user(self.admin).patch(
+            f"/api/users/{self.staff.id}/",
+            {"username": "nhanvien2"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.staff.refresh_from_db()
+        self.assertEqual("nhanvien2", self.staff.username)
+        login = APIClient().post(
+            "/api/auth/login/",
+            {"username": "nhanvien2", "password": PASSWORD},
+            format="json",
+        )
+        self.assertEqual(login.status_code, 200)
+        self.assertTrue(login.data["token"])
+
+    def test_duplicate_username_is_rejected(self):
+        response = self.as_user(self.admin).patch(
+            f"/api/users/{self.staff.id}/",
+            {"username": "admin"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("username", response.data)
+        self.staff.refresh_from_db()
+        self.assertEqual("nhanvien", self.staff.username)
+
+    def test_password_checked_against_new_username(self):
+        response = self.as_user(self.admin).patch(
+            f"/api/users/{self.staff.id}/",
+            {"username": "trungtenmoi", "password": "trungtenmoi"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("password", response.data)
+        self.staff.refresh_from_db()
+        self.assertEqual("nhanvien", self.staff.username)
+        self.assertTrue(self.staff.check_password(PASSWORD))
+
     def test_reset_password_invalidates_old_token(self):
         victim = APIClient()
         victim_token = victim.post(
