@@ -86,6 +86,13 @@ class ShiftOpenTests(ShiftTestCase):
         self.assertEqual(response.status_code, 201)
         self.assertEqual(response.data["opening_cash"], "0.00")
 
+    def test_manager_and_admin_cannot_open_shift(self):
+        for client in (self.manager, self.admin):
+            with self.subTest(role=client):
+                response = self.open_shift(client)
+                self.assertEqual(response.status_code, 403)
+        self.assertEqual(Shift.objects.count(), 0)
+
 
 class ShiftCloseTests(ShiftTestCase):
     def test_close_reconciles_empty_shift(self):

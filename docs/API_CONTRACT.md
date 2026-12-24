@@ -113,7 +113,7 @@ Giá dùng `Decimal(10,2)`. Không có trường ảnh trong bản này.
 | Method | Path | Quyền | Mục đích |
 |---|---|---|---|
 | GET | `/shifts/current/` | Đã đăng nhập | Ca OPEN của mình, bọc trong `shift`. |
-| POST | `/shifts/open/` | Đã đăng nhập | Mở ca bằng `opening_cash`. |
+| POST | `/shifts/open/` | NHÂN VIÊN | Mở ca bằng `opening_cash`; QUẢN LÝ, ADMIN nhận 403. |
 | POST | `/shifts/{id}/close/` | Chủ ca, ADMIN | Đóng ca bằng `closing_cash`. |
 | GET | `/shifts/` | QUẢN LÝ, ADMIN | Danh sách ca để đối soát. |
 
@@ -136,7 +136,7 @@ tối đa một ca OPEN được ràng buộc ngay ở MySQL, không chỉ ở m
 | Method | Path | Quyền | Mục đích |
 |---|---|---|---|
 | GET | `/orders/` | Đã đăng nhập | NHÂN VIÊN chỉ thấy đơn của mình. |
-| POST | `/orders/` | Người có ca OPEN | Tạo đơn đã thanh toán. |
+| POST | `/orders/` | NHÂN VIÊN có ca OPEN | Tạo đơn đã thanh toán; QUẢN LÝ, ADMIN nhận 403. |
 | GET | `/orders/{id}/` | Chủ đơn, QUẢN LÝ, ADMIN | Chi tiết đơn. |
 
 Body:
