@@ -29,7 +29,7 @@ Name: "{autoprograms}\CafeTLU\CafeTLU Server"; Filename: "{app}\CafeTLU-Server.e
 Name: "{autodesktop}\CafeTLU"; Filename: "{app}\CafeTLU.exe"; WorkingDir: "{app}"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\CafeTLU.exe"; Description: "Mo CafeTLU ngay sau khi cai"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\start_cafetlu.cmd"; Description: "Mo CafeTLU ngay sau khi cai"; Flags: nowait postinstall skipifsilent
 
 [Code]
 function InitializeSetup(): Boolean;
