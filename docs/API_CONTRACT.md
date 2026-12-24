@@ -92,7 +92,7 @@ còn món. STAFF xem món đã ngừng bán nhận 404.
 Tham số sai bị từ chối bằng 400 kèm tên tham số, không bị lặng lẽ bỏ qua.
 `category` phải là số nguyên. `price_min`, `price_max` phải là số hữu hạn.
 `is_active` nhận `true`, `false`, `1`, `0` không phân biệt hoa thường. `ordering`
-chỉ nhận `name`, `-name`, `price`, `-price`; thiếu thì sắp theo `name` rồi `id`.
+chỉ nhận `id`, `name`, `-name`, `price`, `-price`; thiếu thì sắp theo `id`.
 PUT không được hỗ trợ trên loại món, món và nguyên liệu, trả 405; chỉ có POST, PATCH,
 DELETE.
 
@@ -177,7 +177,7 @@ Quy tắc:
   `total_amount`, `paid_at` và `items`. Với CASH, `change_amount` luôn `"0.00"`. Mỗi dòng gồm `id`, `menu_item`,
   `item_name`, `unit_price`, `quantity`, `note`, `line_total`.
 - PATCH, PUT, DELETE trên đơn trả 405; không có route huỷ, hoàn tiền hay sửa dòng.
-- `GET /api/orders/` mới nhất trước; NHÂN VIÊN chỉ thấy đơn của mình và xem đơn
+- `GET /api/orders/` sắp theo `id` tăng dần; NHÂN VIÊN chỉ thấy đơn của mình và xem đơn
   người khác trả 404.
 
 ## 7. Kho
@@ -193,7 +193,7 @@ Quy tắc:
 
 Tồn kho dùng `Decimal(12,3)`. Không có công thức món và không tự trừ kho khi bán.
 
-- `GET /api/ingredients/` gồm cả nguyên liệu đã ngừng dùng, sắp theo tên. Mỗi dòng
+- `GET /api/ingredients/` gồm cả nguyên liệu đã ngừng dùng, sắp theo `id` tăng dần. Mỗi dòng
   có `id`, `name`, `unit`, `current_stock`, `min_stock`, `is_active`, `low_stock`.
 - `low_stock` đúng khi `current_stock < min_stock`, dùng làm cảnh báo dưới ngưỡng.
 - `POST` tạo nguyên liệu với `name`, `unit`, `min_stock`, `is_active`; tồn bắt đầu
@@ -203,7 +203,7 @@ Tồn kho dùng `Decimal(12,3)`. Không có công thức món và không tự tr
   `new_stock` là số không âm, `reason` bắt buộc. Trong cùng giao dịch, tồn được
   đặt bằng `new_stock` và một `StockMovement` ghi `delta = new_stock - tồn cũ`.
   Trả 200 kèm nguyên liệu đã cập nhật. Không ghi gì khi 400.
-- `GET /api/ingredients/{id}/movements/` trả lịch sử mới nhất trước, mỗi dòng có
+- `GET /api/ingredients/{id}/movements/` trả lịch sử sắp theo `id` tăng dần, mỗi dòng có
   `delta`, `reason`, `created_by`, `created_by_username`, `created_at`.
 - Mọi thao tác kho chỉ QUẢN LÝ và ADMIN; NHÂN VIÊN nhận 403.
 
@@ -241,7 +241,7 @@ Mọi số tiền trong báo cáo JSON là chuỗi hai chữ số thập phân. 
 loại trong Excel luôn được ghi thành ô chuỗi, kể cả khi bắt đầu bằng `=`, `+`, `-`
 hay `@`, nên không bao giờ thành công thức.
 
-`GET /api/audit-logs/` trả nhật ký mới nhất trước; `GET /api/audit-logs/{id}/` đọc
+`GET /api/audit-logs/` trả nhật ký sắp theo `id` tăng dần; `GET /api/audit-logs/{id}/` đọc
 một dòng. Mỗi dòng gồm `id`, `actor`,
 `actor_username`, `action`, `object_type`, `object_id`, `description`,
 `created_at`. Các hành động được ghi: `LOGIN`, `REGISTER`, `USER_APPROVE`,

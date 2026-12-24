@@ -170,7 +170,7 @@ class RegisterView(APIView):
 
 class UserViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAdmin]
-    queryset = User.objects.all().order_by("username")
+    queryset = User.objects.all().order_by("id")
     serializer_class = AdminUserSerializer
     http_method_names = ["get", "post", "patch", "delete", "head", "options"]
 
@@ -262,7 +262,7 @@ def parse_decimal(value):
 
 
 class CategoryViewSet(viewsets.ModelViewSet):
-    queryset = Category.objects.all()
+    queryset = Category.objects.all().order_by("id")
     serializer_class = CategorySerializer
     http_method_names = ["get", "post", "patch", "delete", "head", "options"]
 
@@ -296,7 +296,7 @@ class MenuItemViewSet(viewsets.ModelViewSet):
         queryset = MenuItem.objects.select_related("category")
         if self.request.user.role == User.Role.STAFF:
             queryset = queryset.filter(is_active=True)
-        ordering = "name"
+        ordering = "id"
         if self.action == "list":
             params = self.request.query_params
             q = (params.get("q") or "").strip()
@@ -332,10 +332,10 @@ class MenuItemViewSet(viewsets.ModelViewSet):
                     raise DRFValidationError(
                         {"is_active": "is_active phải là true hoặc false."}
                     )
-            ordering = params.get("ordering") or "name"
-            if ordering not in {"name", "-name", "price", "-price"}:
+            ordering = params.get("ordering") or "id"
+            if ordering not in {"id", "name", "-name", "price", "-price"}:
                 raise DRFValidationError(
-                    {"ordering": "ordering chỉ nhận name, -name, price, -price."}
+                    {"ordering": "ordering chỉ nhận id, name, -name, price, -price."}
                 )
         return queryset.order_by(ordering, "id")
 
@@ -348,7 +348,7 @@ class MenuItemViewSet(viewsets.ModelViewSet):
 
 class ShiftViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = ShiftSerializer
-    queryset = Shift.objects.select_related("user")
+    queryset = Shift.objects.select_related("user").order_by("-opened_at", "-id")
     http_method_names = ["get", "post", "head", "options"]
 
     def get_permissions(self):
@@ -501,7 +501,7 @@ class OrderViewSet(
         )
         if self.request.user.role == User.Role.STAFF:
             queryset = queryset.filter(shift__user=self.request.user)
-        return queryset.order_by("-paid_at", "-id")
+        return queryset.order_by("id")
 
     def get_serializer_class(self):
         if self.action == "create":
@@ -609,7 +609,7 @@ class IngredientViewSet(viewsets.ModelViewSet):
         return [IsManagerOrAdmin()]
 
     def get_queryset(self):
-        return Ingredient.objects.all().order_by("name", "id")
+        return Ingredient.objects.all().order_by("id")
 
     def destroy(self, request, *args, **kwargs):
         ingredient = self.get_object()
@@ -645,14 +645,14 @@ class IngredientViewSet(viewsets.ModelViewSet):
         movements = (
             StockMovement.objects.filter(ingredient=ingredient)
             .select_related("created_by")
-            .order_by("-created_at", "-id")
+            .order_by("id")
         )
         return Response(StockMovementSerializer(movements, many=True).data)
 
 
 class AuditLogViewSet(viewsets.ReadOnlyModelViewSet):
     permission_classes = [IsManagerOrAdmin]
-    queryset = AuditLog.objects.select_related("actor").order_by("-created_at", "-id")
+    queryset = AuditLog.objects.select_related("actor").order_by("id")
     serializer_class = AuditLogSerializer
 
 

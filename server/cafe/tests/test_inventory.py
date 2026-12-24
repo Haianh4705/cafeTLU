@@ -222,7 +222,7 @@ class StockAdjustTests(InventoryTests):
         movements = self.manager.get(
             f"/api/ingredients/{self.milk.id}/movements/"
         ).data
-        self.assertEqual([row["delta"] for row in movements], ["-1100.000", "200.000"])
+        self.assertEqual([row["delta"] for row in movements], ["200.000", "-1100.000"])
 
     def test_negative_stock_is_rejected(self):
         response = self.adjust(self.manager, self.milk.id, "-1.000")

@@ -296,17 +296,17 @@ class AuditApiTests(AuditTestCase):
         log_action(self.staff_user, "FIRST", "User", "1", "việc đầu")
         log_action(self.manager_user, "SECOND", "Shift", "2", "việc sau")
 
-    def test_manager_and_admin_can_read_newest_first(self):
+    def test_manager_and_admin_can_read_by_id_ascending(self):
         for client in (self.manager, self.admin):
             response = client.get("/api/audit-logs/")
             self.assertEqual(response.status_code, 200)
             self.assertEqual(
                 [row["action"] for row in response.data],
-                ["SECOND", "FIRST"],
+                ["FIRST", "SECOND"],
             )
-            self.assertEqual(response.data[0]["actor_username"], "quanly")
-            self.assertEqual(response.data[0]["description"], "việc sau")
-            self.assertEqual(response.data[0]["object_id"], "2")
+            self.assertEqual(response.data[0]["actor_username"], "nhanvien")
+            self.assertEqual(response.data[0]["description"], "việc đầu")
+            self.assertEqual(response.data[0]["object_id"], "1")
 
     def test_staff_cannot_read_and_anonymous_is_rejected(self):
         self.assertEqual(self.staff.get("/api/audit-logs/").status_code, 403)
