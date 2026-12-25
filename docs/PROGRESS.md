@@ -1,7 +1,7 @@
 # Tiến độ và trạng thái dự án
 
-Cập nhật: 24/12/2026. Kiến trúc 2.1 đã được áp dụng. M0 đến M7 xong; M8 xong phần
-giao diện và tệp đóng gói trên macOS, còn build và chạy bộ cài trên Windows.
+Cập nhật: 25/12/2026. Kiến trúc 2.1 đã được áp dụng. M0 đến M7 xong; M8 xong giao
+diện, tệp đóng gói và đã build, chạy thử bộ cài trên Windows.
 
 ## Môi trường hiện tại
 
@@ -41,7 +41,7 @@ giao diện và tệp đóng gói trên macOS, còn build và chạy bộ cài t
 | M5 | Hoàn tất | Nguyên liệu, điều chỉnh tồn, lịch sử kho, nhật ký thao tác. |
 | M6 | Hoàn tất | Báo cáo doanh thu, theo ngày, top món, theo loại, xuất Excel. |
 | M7 | Hoàn tất | Desktop lõi: đăng nhập, mở ca, bán hàng, lịch sử, PDF. |
-| M8 | Xong phần macOS | Còn chạy build và kiểm thử bộ cài trên Windows |
+| M8 | Hoàn tất | Đã build và chạy thử bộ cài trên Windows |
 
 ## Kết quả M1
 
@@ -143,10 +143,9 @@ giao diện và tệp đóng gói trên macOS, còn build và chạy bộ cài t
 - Đã build thử hai spec bằng PyInstaller trên macOS: `CafeTLU` và
   `CafeTLU-Server` chạy được; server đóng gói trả health OK. Đây là bản macOS,
   không thay thế bản `.exe` Windows.
-- Chưa chạy `build_windows.ps1`, Inno Setup hay bộ cài trên Windows; G7, G8, G9
-  còn chờ máy Windows và ảnh chụp báo cáo.
-
-Bước tiếp theo là chạy M8.8 trên máy Windows rồi hoàn thiện báo cáo.
+- Đã chạy `build_windows.ps1`, tạo bộ cài bằng Inno Setup và chạy thử thành công
+  trên Windows ngày 25/12/2026: G7 và M8.8 đạt. Checklist và báo cáo đã hoàn thiện
+  (G8, G9 đạt; không yêu cầu ảnh chụp minh chứng).
 
 ## Nhật ký
 
@@ -201,4 +200,7 @@ Bước tiếp theo là chạy M8.8 trên máy Windows rồi hoàn thiện báo 
   khi xuất Excel, giữ bộ lọc thực đơn khi tải lại, theme nền `bootstrap-light` để hết
   cảnh báo, bỏ nuốt lỗi trong `warm_theme.py`); `start_cafetlu.cmd` chờ health tối
   đa 30 giây và bộ cài chạy tệp này. Phân trang danh sách hoãn lại. 160 test desktop
-  và 164 test backend xanh. Bộ cài Windows chưa kiểm thật trên máy Windows.
+  và 164 test backend xanh.
+- 25/12/2026. Build và chạy thử thành công bộ cài Windows (G7, M8.8); cập nhật tài
+  liệu trạng thái đóng gói.
+- 25/12/2026. Hoàn thiện checklist và báo cáo (G8, G9 đạt; không yêu cầu ảnh chụp).

@@ -8,7 +8,7 @@ CafeTLU 2.1 — ứng dụng quản lý quán cà phê (đồ án Python), hai p
 
 - `server/`: Django 5.2 + DRF + MySQL 8.4, một app nghiệp vụ duy nhất `cafe`, nghe `127.0.0.1:8000`.
 - `desktop/`: Tkinter + ttkbootstrap, gọi API qua HTTP, giữ token và giỏ món chỉ trong RAM.
-- `packaging/`: PyInstaller + Inno Setup cho Windows (chưa build/chạy thật trên Windows).
+- `packaging/`: PyInstaller + Inno Setup cho Windows (đã build và chạy thử trên Windows).
 - `docs/`: hợp đồng API, kiến trúc, progress, checklist kiểm thử.
 
 Tài liệu nguồn chuẩn: `README.md` (tổng quan + quy tắc đã chốt), `docs/ARCHITECTURE.md` (quy ước triển khai), `docs/API_CONTRACT.md` (mã trạng thái từng endpoint), `docs/PROGRESS.md` (trạng thái mốc). Dự án viết tiếng Việt — giữ tiếng Việt trong thông báo lỗi UI, dữ liệu mẫu và tài liệu.

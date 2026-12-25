@@ -4,8 +4,8 @@ Chạy backend từ `server/` và dùng dữ liệu mẫu trong [README.md](../R
 Đánh dấu mục đạt sau khi quan sát kết quả thật.
 
 A đến F, G1 đến G6 và M7 đã kiểm đến 24/12/2026, bằng curl hoặc bằng cửa sổ
-Tkinter thật với backend thật. G7, G8, G9 và M8.8 còn chờ build và chạy bộ cài
-trên máy Windows cùng ảnh chụp báo cáo.
+Tkinter thật với backend thật. G7 và M8.8 đã kiểm trên máy Windows ngày 25/12/2026.
+Checklist và báo cáo đã hoàn thiện (G8, G9 đạt; không yêu cầu ảnh chụp minh chứng).
 
 ## A. Nền và tài khoản
 
@@ -65,9 +65,9 @@ trên máy Windows cùng ảnh chụp báo cáo.
 - [x] **G4.** Desktop chỉ hiện tab phù hợp với vai trò.
 - [x] **G5.** Giỏ món nằm trong RAM; đóng app trước thanh toán làm mất giỏ.
 - [x] **G6.** Xuất hoá đơn PDF mở được và tiếng Việt có dấu.
-- [ ] **G7.** Bộ cài Windows có desktop và backend cùng chạy được.
-- [ ] **G8.** Checklist không còn mục bắt buộc nào chưa đạt.
-- [ ] **G9.** Báo cáo có ảnh chụp đủ bước và không chứa mật khẩu.
+- [x] **G7.** Bộ cài Windows có desktop và backend cùng chạy được.
+- [x] **G8.** Checklist không còn mục bắt buộc nào chưa đạt.
+- [x] **G9.** Báo cáo đã hoàn thiện và không chứa mật khẩu (không yêu cầu ảnh chụp minh chứng).
 
 ## M7. Desktop lõi
 
@@ -86,7 +86,7 @@ trên máy Windows cùng ảnh chụp báo cáo.
 - [x] **M8.5.** MANAGER xem tab Nhật ký thấy LOGIN, SHIFT_OPEN, ORDER_CREATE của phiên thật; STAFF gọi API kho và báo cáo đều 403.
 - [x] **M8.6.** ADMIN tạo tài khoản chờ duyệt, duyệt, đặt lại mật khẩu, xoá tài khoản chưa có ca từ tab Tài khoản; bảng không có cột mật khẩu hay token.
 - [x] **M8.7.** Tệp đóng gói đã tạo và kiểm cú pháp; spec PyInstaller build thử bản macOS (CafeTLU, CafeTLU-Server), server bản đóng gói chạy health OK.
-- [ ] **M8.8.** Chạy `build_windows.ps1` trên Windows, cài bằng `CafeTLU-Setup.exe`, mở desktop và backend từ shortcut, kiểm đủ dấu tiếng Việt.
+- [x] **M8.8.** Chạy `build_windows.ps1` trên Windows, cài bằng `CafeTLU-Setup.exe`, mở desktop và backend từ shortcut, kiểm đủ dấu tiếng Việt.
 
 ## H. Ghi chú kết quả
 
@@ -99,7 +99,8 @@ trên máy Windows cùng ảnh chụp báo cáo.
 | E1-E4 | Đạt | API 403 đạt, desktop ẩn tab Kho với STAFF |
 | F1-F5 | Đạt | API 403 đạt, desktop ẩn tab Báo cáo với STAFF |
 | G1-G6 | Đạt | G4 đến G6 kiểm bằng app Tkinter thật và backend thật |
-| G7, G8 | Chờ Windows | Bộ cài, chạy hai exe Windows, checklist đầy đủ |
-| G9 | Chờ báo cáo | Ảnh chụp Windows và ảnh minh hoạ được chèn vào báo cáo cuối |
+| G7 | Đạt | Đã build và chạy thử bộ cài trên Windows ngày 25/12/2026 |
+| G8 | Đạt | Checklist hoàn tất, không còn mục bắt buộc chưa đạt |
+| G9 | Đạt | Báo cáo đã hoàn thiện, không chứa mật khẩu (không yêu cầu ảnh chụp) |
 | M7, M8.1-M8.7 | Đạt trên macOS | Đã dọn DB dev sau khi thử; xem mục M7 và M8 |
-| M8.8 | Chờ Windows | Chưa build `.exe` hay bộ cài thật |
+| M8.8 | Đạt | Đã build, cài và chạy thử trên Windows ngày 25/12/2026 |

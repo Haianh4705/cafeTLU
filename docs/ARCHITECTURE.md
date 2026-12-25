@@ -76,7 +76,7 @@ backups/      dữ liệu làm việc, không đóng gói
   `desktop/cafe_tlu.spec` gói font vào `assets/fonts`, `invoice_pdf.py` ưu tiên font
   trong `sys._MEIPASS`. `packaging/cafe_server.spec`, `build_windows.ps1`,
   `installer.iss`, `start_cafetlu.cmd` tạo hai exe và bộ cài. Spec đã build thử bản
-  macOS để kiểm gói; bản `.exe` và bộ cài chưa build trên Windows tại đây.
+  macOS để kiểm gói; bản `.exe` và bộ cài đã build và chạy thử thành công trên Windows.
   `start_cafetlu.cmd` chờ tối đa 30 giây cho `GET /api/health/` rồi mở desktop, và
   `installer.iss` chạy tệp này sau khi cài.
 - Các việc đã chủ động hoãn: phân trang danh sách (đơn, nhật ký, tài khoản, ca),

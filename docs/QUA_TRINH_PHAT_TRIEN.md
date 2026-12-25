@@ -155,4 +155,4 @@ Vì đây là đồ án chạy nội bộ trên một máy, mình chủ động 
 
 - Các danh sách (đơn, nhật ký, tài khoản, ca) chưa phân trang.
 - App desktop gọi HTTP đồng bộ trên main thread của Tkinter (có thể khựng nhẹ một nhịp nếu mạng chậm, bù lại code đơn giản và không gặp lỗi thread với Tkinter).
-- Bộ cài Windows mới kiểm được cú pháp và build thử spec trên macOS; vẫn cần chạy `build_windows.ps1` và cài thử `CafeTLU-Setup.exe` trực tiếp trên máy Windows trước ngày nộp.
+- Bộ cài Windows đã được build và chạy thử thành công trên máy Windows (xem `PROGRESS.md`, `TEST_CHECKLIST.md` mục G7 và M8.8).

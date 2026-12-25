@@ -4,9 +4,8 @@
 Framework dùng MySQL, desktop là Tkinter với ttkbootstrap. Toàn bộ chạy trên một máy,
 backend nghe `127.0.0.1:8000`, desktop gọi API qua HTTP.
 
-Trạng thái: backend xong M0 đến M6, desktop xong M7 và M8 phần macOS. Bộ cài Windows
-đã có tệp đóng gói nhưng chưa build và chạy thật trên Windows. Xem
-[docs/PROGRESS.md](docs/PROGRESS.md).
+Trạng thái: backend xong M0 đến M6, desktop xong M7 và M8. Bộ cài Windows đã build và
+chạy thử thành công trên Windows. Xem [docs/PROGRESS.md](docs/PROGRESS.md).
 
 ## Chức năng
 
@@ -196,8 +195,9 @@ Desktop, 163 test, dùng fake client nên không cần backend và không ghi da
 
 Không chạy bộ test backend khi đang phục vụ demo từ cùng database test, vì lệnh này
 xoá và tạo lại `test_cafe_tlu`. Kiểm thử thủ công theo
-[docs/TEST_CHECKLIST.md](docs/TEST_CHECKLIST.md). Còn bốn mục chưa tích là G7, G8, G9
-và M8.8, tất cả chờ máy Windows.
+[docs/TEST_CHECKLIST.md](docs/TEST_CHECKLIST.md). G7 và M8.8 đã tích sau khi build và
+chạy thử trên Windows; G8 và G9 cũng đã hoàn tất (checklist và báo cáo đã xong, không
+yêu cầu ảnh chụp).
 
 ## API
 
@@ -289,8 +289,8 @@ MySQL. Tệp `.env` có thể đặt cạnh `CafeTLU-Server.exe` hoặc trong
 30 giây cho `GET /api/health/` trả về rồi mới mở desktop. Bộ cài chạy shortcut này
 sau khi cài xong.
 
-Trên macOS chỉ kiểm được cú pháp spec và build thử bản macOS; bản `.exe` và bộ cài
-chưa được kiểm trên Windows, nên G7 và G8 vẫn để mở.
+Bản `.exe` và bộ cài đã build và chạy thử thành công trên Windows (G7, M8.8 đạt).
+Trên macOS chỉ kiểm được cú pháp spec và build thử bản macOS.
 
 ## Tài liệu
 

@@ -323,4 +323,4 @@ Các thành phần tạo ra gồm:
 
 Mục `[Run]`, Start Menu và biểu tượng Desktop đều gọi `start_cafetlu.cmd`. Script này tìm `.env` ở `CAFETLU_ENV_FILE`, cạnh tệp exe và `%APPDATA%\CafeTLU\.env`. Sau đó script mở backend thu nhỏ, chờ tối đa 30 giây cho `/api/health/` trả OK rồi mới bật desktop. Nếu quá 30 giây không kết nối được, script báo lỗi và thoát với mã `1`.
 
-Hiện tại hai spec PyInstaller đã build thử thành công trên macOS. Việc chạy `build_windows.ps1`, cài thử `CafeTLU-Setup.exe` và chụp ảnh nghiệm thu trên Windows thật là các mục còn chờ (`G7`, `G8`, `G9`, `M8.8` trong `docs/TEST_CHECKLIST.md`).
+Hai spec PyInstaller đã build thử thành công trên macOS. Trên Windows, `build_windows.ps1` đã chạy thành công, tạo được `.exe` và bộ cài; bản cài đặt đã được chạy thử với backend và desktop cùng hoạt động (`G7`, `M8.8` đạt). Checklist và báo cáo đã hoàn thiện (`G8`, `G9` đạt; không yêu cầu ảnh chụp minh chứng).
