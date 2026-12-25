@@ -399,10 +399,12 @@ class CafeApp(ttk.Window):
             self.notebook.add(view, text=TAB_LABELS[key])
         self._start_session_watch()
 
-    def _on_paid(self, *args, **kwargs):
+    def _on_paid(self, order=None, *args, **kwargs):
         if self.history_view is not None and hasattr(self.history_view, "refresh"):
             try:
                 self.history_view.refresh()
+                if isinstance(order, dict) and order.get("id") is not None:
+                    self.history_view.show_order(order["id"])
             except ApiError as error:
                 messagebox.showwarning(
                     APP_TITLE,

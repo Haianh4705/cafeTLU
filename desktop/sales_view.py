@@ -785,7 +785,7 @@ class HistoryView(ttkb.Frame):
 
     def _render_orders(self):
         self.orders_tree.delete(*self.orders_tree.get_children())
-        for index, order in enumerate(self._orders):
+        for index, order in enumerate(reversed(self._orders)):
             items = order.get("items")
             parts = []
             if isinstance(items, list):
@@ -808,6 +808,15 @@ class HistoryView(ttkb.Frame):
                     ", ".join(parts),
                 ),
             )
+
+    def show_order(self, order_id):
+        key = str(order_id)
+        if not self.orders_tree.exists(key):
+            return False
+        self.orders_tree.selection_set(key)
+        self.orders_tree.focus(key)
+        self.orders_tree.see(key)
+        return True
 
     def _on_order_select(self, _event=None):
         selection = self.orders_tree.selection()
