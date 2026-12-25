@@ -180,14 +180,14 @@ dòng khác.
 
 ## Kiểm thử
 
-Backend, dùng database `test_cafe_tlu`, 166 test:
+Backend, dùng database `test_cafe_tlu`, 174 test:
 
 ```bash
 cd server
 ../.venv/bin/python manage.py test cafe --noinput
 ```
 
-Desktop, 163 test, dùng fake client nên không cần backend và không ghi database:
+Desktop, 167 test, dùng fake client nên không cần backend và không ghi database:
 
 ```bash
 .venv/bin/python -m unittest discover -s desktop -p "test_*.py"
@@ -254,7 +254,7 @@ desktop/                   Tkinter và ttkbootstrap
   users_view.py            tab tài khoản
   assets/fonts/            DejaVuSans.ttf
   cafe_tlu.spec            cấu hình PyInstaller cho desktop
-  test_*.py                163 unittest
+  test_*.py                167 unittest
 packaging/                 đóng gói Windows
   build_windows.ps1        tạo venv build, chạy PyInstaller, gọi Inno Setup
   cafe_server.spec         PyInstaller cho CafeTLU-Server
@@ -299,6 +299,7 @@ Trên macOS chỉ kiểm được cú pháp spec và build thử bản macOS.
 - [docs/API_CONTRACT.md](docs/API_CONTRACT.md) hợp đồng từng endpoint, mã trạng thái
 - [docs/PROGRESS.md](docs/PROGRESS.md) trạng thái từng mốc và nhật ký
 - [docs/TEST_CHECKLIST.md](docs/TEST_CHECKLIST.md) checklist kiểm thử A đến G, M7, M8
+- [docs/SLIDE_THUYET_TRINH.md](docs/SLIDE_THUYET_TRINH.md) bộ khung slide và lời thoại thuyết trình 5 đến 7 phút
 
 ## Ghi chú vận hành
 

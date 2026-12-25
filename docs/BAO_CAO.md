@@ -5,7 +5,7 @@ Trường Đại học Thăng Long.
 Giáo viên hướng dẫn. ThS. Nguyễn Hùng Cường.  
 Sinh viên thực hiện. *(điền tên và mã sinh viên)*  
 Hà Nội, tháng 12 năm 2026.  
-Mã nguồn tham chiếu. Commit `3f11d46` trên nhánh `main`.
+Mã nguồn tham chiếu. Commit `64049d9` trên nhánh `main`.
 
 ## Mục lục
 
@@ -287,12 +287,12 @@ Toàn bộ cấu trúc bảng nằm trong `server/cafe/models.py` và được t
 
 ### 4.1. Kiểm thử tự động
 
-Chạy thực tế trên commit `3f11d46`:
+Chạy thực tế trên commit `64049d9`:
 
 | Bộ test | Lệnh chạy | Số test | Thời gian | Kết quả |
 |---|---|---:|---:|---|
 | Backend (dùng DB `test_cafe_tlu`) | `cd server && ../.venv/bin/python manage.py test cafe --noinput` | 174 | ~4.9 giây | Đạt (`OK`) |
-| Desktop (fake client, không chạm DB) | `.venv/bin/python -m unittest discover -s desktop -p "test_*.py"` | 165 | ~14.4 giây | Đạt (`OK`) |
+| Desktop (fake client, không chạm DB) | `.venv/bin/python -m unittest discover -s desktop -p "test_*.py"` | 167 | ~16.4 giây | Đạt (`OK`) |
 
 Trước khi tối ưu, bộ test backend chạy mất khoảng 122 giây vì mỗi lần tạo user trong test đều chạy băm PBKDF2. Sau khi cấu hình `MD5PasswordHasher` riêng cho lệnh `test` trong `server/config/settings.py`, thời gian giảm xuống còn khoảng 4.9 giây. Chế độ chạy thật vẫn giữ bộ băm mặc định của Django.
 
