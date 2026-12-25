@@ -27,7 +27,7 @@ cd server && ../.venv/bin/python manage.py test cafe.tests.test_orders.OrderCrea
 # Desktop (cần backend đang chạy)
 .venv/bin/python desktop/main.py
 
-# Desktop tests (fake client, không cần backend/DB; 167 test)
+# Desktop tests (fake client, không cần backend/DB; 170 test)
 .venv/bin/python -m unittest discover -s desktop -p "test_*.py"
 .venv/bin/python -m unittest discover -s desktop -p "test_cart_pdf.py"
 ```

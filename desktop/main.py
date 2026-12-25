@@ -10,6 +10,7 @@ from sales_view import SalesView, HistoryView
 from stock_view import StockView
 from users_view import UsersView
 from api_client import ApiClient, ApiError
+from invoice_pdf import format_money, format_paid_at
 
 import warm_theme
 
@@ -60,6 +61,7 @@ class CafeApp(ttk.Window):
         warm_theme.install(self.style)
         self.minsize(1000, 640)
         self.client = ApiClient() if base_url is None else ApiClient(base_url)
+        self.current_shift = None
         self.screen = None
         self.screen_name = ""
         self.username_var = None
@@ -127,6 +129,7 @@ class CafeApp(ttk.Window):
 
     def show_login(self, message=""):
         self._clear_screen()
+        self.current_shift = None
         self.screen_name = "login"
         self.screen = ttk.Frame(self, padding=24)
         self.screen.pack(fill="both", expand=True)
@@ -199,7 +202,8 @@ class CafeApp(ttk.Window):
             return
         self._set_login_buttons("normal")
         shift = current.get("shift") if isinstance(current, dict) else None
-        if shift or not role_sells(role):
+        self.current_shift = shift if isinstance(shift, dict) else None
+        if self.current_shift or not role_sells(role):
             self.show_workspace()
         else:
             self.show_shift_open()
@@ -283,6 +287,7 @@ class CafeApp(ttk.Window):
 
     def show_shift_open(self):
         self._clear_screen()
+        self.current_shift = None
         self.screen_name = "shift"
         username, role_label = self._user_summary()
         self.screen = ttk.Frame(self, padding=24)
@@ -340,7 +345,7 @@ class CafeApp(ttk.Window):
         self.open_shift_button.configure(state="disabled")
         self.update_idletasks()
         try:
-            self.client.post("shifts/open/", {"opening_cash": raw})
+            shift = self.client.post("shifts/open/", {"opening_cash": raw})
         except ApiError as error:
             if error.status == 401:
                 self.client.logout()
@@ -349,6 +354,7 @@ class CafeApp(ttk.Window):
             self.open_shift_button.configure(state="normal")
             self.shift_error_var.set(error.message)
             return
+        self.current_shift = shift if isinstance(shift, dict) else None
         self.show_workspace()
 
     def show_workspace(self):
@@ -366,6 +372,22 @@ class CafeApp(ttk.Window):
             bootstyle="secondary-outline",
             command=self._handle_logout,
         ).pack(side="right")
+        role = str((self.client.user or {}).get("role") or "STAFF")
+        if role_sells(role) and isinstance(self.current_shift, dict):
+            ttk.Button(
+                header,
+                text="Đóng ca",
+                bootstyle="warning-outline",
+                command=self._open_close_shift_dialog,
+            ).pack(side="right", padx=(0, 8))
+            ttk.Label(
+                header,
+                text=(
+                    f"Ca #{self.current_shift.get('id', '')} • "
+                    f"Tiền đầu ca {format_money(self.current_shift.get('opening_cash', '0'))}"
+                ),
+                bootstyle="secondary",
+            ).pack(side="right", padx=(0, 16))
         ttk.Label(
             header,
             text=f"{username}  •  {role_label}",
@@ -374,7 +396,6 @@ class CafeApp(ttk.Window):
         ttk.Separator(self.screen).pack(fill="x")
         self.notebook = ttk.Notebook(self.screen)
         self.notebook.pack(fill="both", expand=True, padx=16, pady=14)
-        role = str((self.client.user or {}).get("role") or "STAFF")
         builders = {
             "sales": lambda: SalesView(self.notebook, self.client, on_paid=self._on_paid),
             "history": lambda: HistoryView(self.notebook, self.client),
@@ -398,6 +419,102 @@ class CafeApp(ttk.Window):
             setattr(self, attributes[key], view)
             self.notebook.add(view, text=TAB_LABELS[key])
         self._start_session_watch()
+
+    def _open_close_shift_dialog(self):
+        shift = self.current_shift
+        if not isinstance(shift, dict):
+            messagebox.showinfo(APP_TITLE, "Bạn không có ca đang mở.", parent=self)
+            return
+        dialog = ttk.Toplevel(title="Đóng ca", transient=self, resizable=(False, False))
+        dialog.withdraw()
+        body = ttk.Frame(dialog, padding=28)
+        body.pack(fill="both", expand=True)
+        ttk.Label(body, text="Đóng ca làm việc", font=self.header_font, bootstyle="primary").pack(anchor="w")
+        ttk.Label(
+            body,
+            text=(
+                f"Ca #{shift.get('id', '')} • Mở lúc {format_paid_at(shift.get('opened_at'))}\n"
+                f"Tiền đầu ca: {format_money(shift.get('opening_cash', '0'))}"
+            ),
+            bootstyle="secondary",
+            justify="left",
+        ).pack(anchor="w", pady=(4, 16))
+        closing_cash_var = ttk.StringVar(value="")
+        note_var = ttk.StringVar(value="")
+        error_var = ttk.StringVar(value="")
+        ttk.Label(body, text="Tiền cuối ca thực đếm (đ)").pack(anchor="w")
+        cash_entry = ttk.Entry(body, textvariable=closing_cash_var, width=36)
+        cash_entry.pack(fill="x", pady=(4, 10))
+        ttk.Label(body, text="Ghi chú (không bắt buộc)").pack(anchor="w")
+        note_entry = ttk.Entry(body, textvariable=note_var, width=36)
+        note_entry.pack(fill="x", pady=(4, 10))
+        ttk.Label(
+            body,
+            textvariable=error_var,
+            bootstyle="danger",
+            wraplength=360,
+            justify="left",
+        ).pack(anchor="w")
+        buttons = ttk.Frame(body)
+        buttons.pack(fill="x", pady=(16, 0))
+        confirm_button = ttk.Button(buttons, text="Xác nhận đóng ca", bootstyle="primary")
+        confirm_button.pack(side="left", expand=True, fill="x", padx=(0, 6))
+        ttk.Button(
+            buttons,
+            text="Huỷ",
+            bootstyle="secondary-outline",
+            command=dialog.destroy,
+        ).pack(side="left", expand=True, fill="x", padx=(6, 0))
+
+        def submit(event=None):
+            raw = closing_cash_var.get().strip()
+            if not raw:
+                error_var.set("Vui lòng nhập tiền cuối ca.")
+                return
+            if not _valid_opening_cash(raw):
+                error_var.set("Tiền cuối ca không hợp lệ.")
+                return
+            error_var.set("")
+            confirm_button.configure(state="disabled")
+            dialog.update_idletasks()
+            try:
+                closed = self.client.post(
+                    f"shifts/{shift['id']}/close/",
+                    {"closing_cash": raw, "note": note_var.get().strip()},
+                )
+            except ApiError as error:
+                if error.status == 401:
+                    self.client.logout()
+                    dialog.destroy()
+                    self.show_login(error.message)
+                    return
+                confirm_button.configure(state="normal")
+                error_var.set(error.message)
+                return
+            except Exception as error:
+                confirm_button.configure(state="normal")
+                error_var.set(f"Không đóng được ca: {error}")
+                return
+            dialog.destroy()
+            self.current_shift = None
+            detail = ""
+            if isinstance(closed, dict):
+                if closed.get("expected_cash") is not None:
+                    detail += f"\nTiền mặt dự kiến: {format_money(closed.get('expected_cash'))}"
+                if closed.get("cash_difference") is not None:
+                    detail += f"\nChênh lệch: {format_money(closed.get('cash_difference'))}"
+            messagebox.showinfo(APP_TITLE, f"Đã đóng ca.{detail}", parent=self)
+            self.show_shift_open()
+
+        confirm_button.configure(command=submit)
+        cash_entry.bind("<Return>", submit)
+        note_entry.bind("<Return>", submit)
+        dialog.bind("<Escape>", lambda event: dialog.destroy())
+        dialog.update_idletasks()
+        dialog.place_window_center()
+        dialog.deiconify()
+        dialog.grab_set()
+        cash_entry.focus_set()
 
     def _on_paid(self, order=None, *args, **kwargs):
         if self.history_view is not None and hasattr(self.history_view, "refresh"):

@@ -292,7 +292,7 @@ Chạy thực tế trên commit `64049d9`:
 | Bộ test | Lệnh chạy | Số test | Thời gian | Kết quả |
 |---|---|---:|---:|---|
 | Backend (dùng DB `test_cafe_tlu`) | `cd server && ../.venv/bin/python manage.py test cafe --noinput` | 174 | ~4.9 giây | Đạt (`OK`) |
-| Desktop (fake client, không chạm DB) | `.venv/bin/python -m unittest discover -s desktop -p "test_*.py"` | 167 | ~16.4 giây | Đạt (`OK`) |
+| Desktop (fake client, không chạm DB) | `.venv/bin/python -m unittest discover -s desktop -p "test_*.py"` | 170 | ~16.9 giây | Đạt (`OK`) |
 
 Trước khi tối ưu, bộ test backend chạy mất khoảng 122 giây vì mỗi lần tạo user trong test đều chạy băm PBKDF2. Sau khi cấu hình `MD5PasswordHasher` riêng cho lệnh `test` trong `server/config/settings.py`, thời gian giảm xuống còn khoảng 4.9 giây. Chế độ chạy thật vẫn giữ bộ băm mặc định của Django.
 

@@ -14,9 +14,9 @@ diện, tệp đóng gói và đã build, chạy thử bộ cài trên Windows.
 - Repo Git có commit nền `2e9f535`.
 - `server/` đã cấu hình MySQL, health API và app `cafe`.
 - `desktop/` có đủ tab M7, M8; `packaging/` có script build, spec server, installer, shortcut.
-- Desktop 167 unittest xanh; 174 test backend xanh.
+- Desktop 170 unittest xanh; 174 test backend xanh.
 - Test tự động backend chạy bằng `manage.py test cafe`, 174 test.
-- Test desktop chạy bằng `python -m unittest discover -s desktop -p "test_*.py"`, 167 test.
+- Test desktop chạy bằng `python -m unittest discover -s desktop -p "test_*.py"`, 170 test.
 - MySQL đã nạp bảng múi giờ (`mysql_tzinfo_to_sql`), `CONVERT_TZ` chạy đúng.
 - Repo đẩy lên GitHub `Haianh4705/cafeTLU` ở nhánh `main`.
 
@@ -204,3 +204,4 @@ diện, tệp đóng gói và đã build, chạy thử bộ cài trên Windows.
 - 25/12/2026. Build và chạy thử thành công bộ cài Windows (G7, M8.8); cập nhật tài
   liệu trạng thái đóng gói.
 - 25/12/2026. Hoàn thiện checklist và báo cáo (G8, G9 đạt; không yêu cầu ảnh chụp).
+- 25/12/2026. Rà soát end-to-end toàn bộ luồng trên database `cafe_tlu_verify` riêng với backend và desktop thật: 71/71 bước kiểm chứng đạt. Bổ sung nút Đóng ca trên desktop kèm hộp thoại nhập tiền cuối ca, ghi chú và hiển thị tiền mặt dự kiến, chênh lệch; thêm 3 test desktop (tổng 170).

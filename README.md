@@ -187,7 +187,7 @@ cd server
 ../.venv/bin/python manage.py test cafe --noinput
 ```
 
-Desktop, 167 test, dùng fake client nên không cần backend và không ghi database:
+Desktop, 170 test, dùng fake client nên không cần backend và không ghi database:
 
 ```bash
 .venv/bin/python -m unittest discover -s desktop -p "test_*.py"
@@ -254,7 +254,7 @@ desktop/                   Tkinter và ttkbootstrap
   users_view.py            tab tài khoản
   assets/fonts/            DejaVuSans.ttf
   cafe_tlu.spec            cấu hình PyInstaller cho desktop
-  test_*.py                167 unittest
+  test_*.py                170 unittest
 packaging/                 đóng gói Windows
   build_windows.ps1        tạo venv build, chạy PyInstaller, gọi Inno Setup
   cafe_server.spec         PyInstaller cho CafeTLU-Server

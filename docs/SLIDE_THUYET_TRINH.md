@@ -84,9 +84,10 @@ Thời lượng mục tiêu: 5 đến 7 phút, tổng khoảng 6 phút 5 giây c
 - Thanh toán tiền mặt hoặc chuyển khoản
 - Mỗi đơn có số `INV-YYYYMMDD-000001`
 - `request_id` chống bấm đôi, giá do server tính
+- Đóng ca nhập tiền cuối ca, hiển thị tiền mặt dự kiến và chênh lệch
 
 **Cách nói**
-“Với nghiệp vụ bán hàng, desktop giữ giỏ món trong RAM. Khi thanh toán, server tự tính lại tổng tiền từ giá thực đơn, không tin giá do client gửi lên. Mỗi đơn có mã hoá đơn theo ngày và một `request_id`. Nếu mất kết nối rồi gửi lại cùng đơn, backend trả lại đơn cũ thay vì tạo trùng. Ràng buộc một ca mở mỗi người được đặt ngay ở database bằng cột sinh và unique index.”
+“Với nghiệp vụ bán hàng, desktop giữ giỏ món trong RAM. Khi thanh toán, server tự tính lại tổng tiền từ giá thực đơn, không tin giá do client gửi lên. Mỗi đơn có mã hoá đơn theo ngày và một `request_id`. Nếu mất kết nối rồi gửi lại cùng đơn, backend trả lại đơn cũ thay vì tạo trùng. Ràng buộc một ca mở mỗi người được đặt ngay ở database bằng cột sinh và unique index. Khi hết ca, nhân viên bấm Đóng ca, nhập tiền cuối ca thực đếm và xem ngay tiền mặt dự kiến cùng chênh lệch.”
 
 ## Slide 7. Kho và nhật ký thao tác
 
@@ -128,23 +129,23 @@ Thời lượng mục tiêu: 5 đến 7 phút, tổng khoảng 6 phút 5 giây c
 
 **Nội dung trên slide**
 - Backend chạy Django test runner trên MySQL, 174 test
-- Desktop chạy `unittest` với fake client, 167 test
+- Desktop chạy `unittest` với fake client, 170 test
 - Kiểm thử thủ công theo checklist từ A đến G và M7, M8
 - Các nhóm chính: xác thực, phân quyền, ca, đơn, kho, báo cáo, nhật ký, đóng gói
 
 **Cách nói**
-“Bộ test backend chạy trên MySQL thật và kiểm tra cả các quy tắc như trùng `request_id`, hai ca mở cùng lúc hay quyền truy cập. Bộ test desktop dùng client giả nên không cần backend. Hiện có 174 test backend và 167 test desktop đều đạt, cùng với checklist kiểm thử thủ công.”
+“Bộ test backend chạy trên MySQL thật và kiểm tra cả các quy tắc như trùng `request_id`, hai ca mở cùng lúc hay quyền truy cập. Bộ test desktop dùng client giả nên không cần backend. Hiện có 174 test backend và 170 test desktop đều đạt, cùng với checklist kiểm thử thủ công.”
 
 ## Slide 11. Hạn chế, hướng phát triển và kết luận
 
 **Nội dung trên slide**
-- Hạn chế: chưa có nút đóng ca trên desktop, danh sách chưa phân trang, gọi API đồng bộ trên giao diện
+- Hạn chế: chưa có giao diện xem lịch sử ca cho quản lý, danh sách chưa phân trang, gọi API đồng bộ trên giao diện
 - Chưa có huỷ đơn, hoàn tiền, khuyến mãi, quản lý bàn, tự trừ kho
-- Hướng phát triển: phân trang, gọi API bất đồng bộ, bổ sung đóng ca trên desktop, kiểm thử thêm trên máy Windows sạch
+- Hướng phát triển: phân trang, gọi API bất đồng bộ, thêm lịch sử ca cho quản lý, kiểm thử thêm trên máy Windows sạch
 - Kết luận: ứng dụng đã đáp ứng các nghiệp vụ chính của quán và có nền tảng để mở rộng
 
 **Cách nói**
-“Đồ án đã hoàn thành các nghiệp vụ chính từ tài khoản, thực đơn, ca, bán hàng đến kho và báo cáo. Hạn chế còn lại là giao diện chưa có nút đóng ca, các danh sách chưa phân trang và gọi API đang chạy đồng bộ nên giao diện có thể khựng khi mạng chậm. Hướng phát triển tiếp theo của em là bổ sung các phần đó và thử bộ cài trên một máy Windows sạch. Em xin cảm ơn thầy cô và các bạn đã lắng nghe.”
+“Đồ án đã hoàn thành các nghiệp vụ chính từ tài khoản, thực đơn, ca, bán hàng đến kho và báo cáo. Hạn chế còn lại là giao diện chưa có lịch sử ca cho quản lý, các danh sách chưa phân trang và gọi API đang chạy đồng bộ nên giao diện có thể khựng khi mạng chậm. Hướng phát triển tiếp theo của em là bổ sung các phần đó và thử bộ cài trên một máy Windows sạch. Em xin cảm ơn thầy cô và các bạn đã lắng nghe.”
 
 ## Gợi ý khi trình bày
 
