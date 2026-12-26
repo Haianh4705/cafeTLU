@@ -1,0 +1,468 @@
+THÔNG TIN BACKEND DỰ ÁN CAFETLU 2.1
+====================================
+
+1. TỔNG QUAN
+------------
+- Backend là ứng dụng Django 5.2 kết hợp Django REST Framework 3.18.
+- Ngôn ngữ: Python 3.12.
+- Cơ sở dữ liệu: MySQL 8.4 qua PyMySQL, charset utf8mb4.
+- Backend nghe tại 127.0.0.1:8000, tiền tố API là /api/.
+- Desktop Tkinter gọi API qua HTTP/JSON, không kết nối trực tiếp MySQL.
+- Xác thực bằng token của DRF: header Authorization: Token <key>.
+- Toàn bộ nghiệp vụ nằm trong một app duy nhất: server/cafe.
+- Trạng thái đơn: mỗi Order là một đơn đã thanh toán; không có nháp, huỷ, hoàn tiền.
+- Kho chỉ điều chỉnh thủ công bằng new_stock + lý do; bán hàng không tự trừ kho.
+- Backend chạy cục bộ trên cùng máy với desktop; không mở ra mạng ngoài.
+
+
+2. CẤU TRÚC THƯ MỤC BACKEND
+----------------------------
+server/
+  manage.py                 Lệnh quản lý Django tiêu chuẩn.
+  server_entry.py           Điểm vào khi đóng gói CafeTLU-Server.exe:
+                            chạy migrate rồi phục vụ bằng Waitress.
+  requirements.txt          Danh sách thư viện backend.
+  config/
+    settings.py             Cấu hình Django, đọc .env, kết nối MySQL, DRF.
+    urls.py                 Gắn tiền tố /api/ vào cafe.urls.
+    wsgi.py, asgi.py        Điểm vào WSGI/ASGI cho Django.
+  cafe/
+    models.py               Các bảng dữ liệu và ràng buộc.
+    serializers.py          Chuyển đổi JSON <-> model, validate dữ liệu.
+    views.py                API view, viewset, xử lý nghiệp vụ.
+    permissions.py          IsAdmin, IsManagerOrAdmin, IsStaff.
+    audit.py                Hàm log_action() ghi AuditLog.
+    reports.py              Gom số liệu báo cáo và tạo workbook Excel.
+    urls.py                 Đăng ký router và các đường dẫn.
+    migrations/             Lịch sử thay đổi schema (0001 đến 0005).
+    management/commands/
+      seed_data.py          Tạo dữ liệu mẫu cơ bản, idempotent.
+      seed_demo.py          Sinh dữ liệu demo 14 ngày cho báo cáo.
+    tests/                  Bộ test Django test runner (174 test).
+  cafe/admin.py không có; backend phục vụ REST API là chính.
+
+
+3. LUỒNG XỬ LÝ MỘT REQUEST
+---------------------------
+Desktop (desktop/api_client.py)
+        |
+        | HTTP + header Authorization: Token <key>
+        v
+server/config/urls.py  ->  tiền tố /api/
+        v
+server/cafe/urls.py  ->  DefaultRouter hoặc APIView
+        v
+permissions.py  (kiểm quyền theo vai trò/action)
+        v
+views.py  (kiểm tra trạng thái nghiệp vụ, mở transaction nếu cần)
+        v
+serializers.py  (validate dữ liệu vào, format dữ liệu ra)
+        v
+models.py  ->  MySQL (Django ORM)
+        v
+Response JSON hoặc file PDF/Excel (PDF do desktop tạo từ dữ liệu API)
+
+Ví dụ tạo đơn:
+POST /api/orders/
+  -> OrderViewSet.create()
+  -> OrderCreateSerializer.validate()
+  -> kiểm tra quyền IsStaff
+  -> transaction.atomic()
+  -> tìm/lookup request_id nếu có
+  -> khoá dòng ca OPEN bằng select_for_update()
+  -> tính số hoá đơn
+  -> tạo Order + các OrderItem
+  -> ghi AuditLog ORDER_CREATE
+  -> trả OrderSerializer (201) hoặc đơn cũ (200) hoặc lỗi 409.
+
+Ví dụ xem báo cáo:
+GET /api/reports/summary/?date_from=...&date_to=...
+  -> ReportViewSet.summary()
+  -> IsManagerOrAdmin
+  -> reports.get_date_range() đổi ngày Việt Nam sang UTC
+  -> reports.get_orders() lọc paid_at và prefetch items
+  -> reports.summary_data() gom bằng Python
+  -> trả JSON; export dùng cùng dữ liệu để tạo Excel.
+
+
+4. CẤU HÌNH VÀ BIẾN MÔI TRƯỜNG
+--------------------------------
+File cấu hình chính: server/config/settings.py
+
+Thứ tự tìm file .env:
+  1. Biến môi trường CAFETLU_ENV_FILE nếu được đặt.
+  2. Khi chạy bản đóng gói: cùng thư mục với file thực thi.
+  3. Khi chạy bản đóng gói: %APPDATA%\CafeTLU\.env (Windows).
+  4. Thư mục cha của server/ (thường là thư mục gốc dự án).
+
+Biến bắt buộc:
+  - DJANGO_SECRET_KEY : khóa bí mật Django.
+  - DB_NAME           : tên database, thường cafe_tlu.
+  - DB_USER           : user MySQL, thường cafetlu_app.
+  - DB_PASSWORD       : mật khẩu MySQL.
+
+Biến tùy chọn:
+  - DJANGO_DEBUG          : mặc định False; chỉ bật True khi phát triển.
+  - DJANGO_ALLOWED_HOSTS  : mặc định 127.0.0.1,localhost.
+  - DB_HOST               : mặc định 127.0.0.1.
+  - DB_PORT               : mặc định 3306.
+  - CAFETLU_HOST          : host Waitress khi đóng gói, mặc định 127.0.0.1.
+  - CAFETLU_PORT          : port Waitress khi đóng gói, mặc định 8000.
+
+Thiếu biến bắt buộc: Django dừng với ImproperlyConfigured nêu tên biến.
+
+Cấu hình quan trọng trong settings.py:
+  - DATABASES: MySQL, OPTIONS {"charset": "utf8mb4"}.
+  - AUTH_USER_MODEL = "cafe.User".
+  - REST_FRAMEWORK:
+      DEFAULT_AUTHENTICATION_CLASSES = TokenAuthentication
+      DEFAULT_PERMISSION_CLASSES     = IsAuthenticated
+  - LANGUAGE_CODE = "vi".
+  - TIME_ZONE = "Asia/Ho_Chi_Minh".
+  - USE_TZ = True.
+  - Khi chạy manage.py test: dùng MD5PasswordHasher để tăng tốc,
+    không áp dụng cho chạy thật.
+  - PASSWORD_HASHERS chạy thật giữ mặc định của Django (PBKDF2).
+
+
+5. XÁC THỰC VÀ PHÂN QUYỀN
+--------------------------
+5.1. Đăng nhập và token
+  - POST /api/auth/login/ nhận username, password.
+  - Tìm user theo username không phân biệt hoa/thường.
+  - Sai mật khẩu/tài khoản: 401.
+  - Tài khoản chưa duyệt hoặc bị khoá: 403.
+  - Thành công: lấy hoặc tạo Token của DRF, trả {token, user},
+    ghi AuditLog action LOGIN.
+  - Mỗi user tối đa một token; đăng nhập lại nhận cùng token.
+  - Token lưu bảng authtoken_token; desktop giữ token trong RAM.
+
+Khoá đăng nhập sai:
+  - 5 lần sai liên tiếp cho cùng tài khoản -> khoá 5 phút, trả 429.
+  - Bộ đếm dùng cache tiến trình (LocMemCache mặc định), nên chỉ chính xác
+    khi backend chạy một tiến trình.
+  - Tên đăng nhập không phân biệt hoa/thường; nếu username khớp user thì
+    khóa cache theo user.pk, nếu chưa khớp user thì theo tên đã chuẩn hoá.
+  - Đăng nhập đúng xoá bộ đếm.
+
+POST /api/auth/refresh/:
+  - Người dùng đã đăng nhập gọi để cấp token mới.
+  - Dùng transaction.atomic + select_for_update trên user.
+  - Xoá token cũ, tạo token mới.
+  - Desktop không gọi endpoint này; gặp 401 thì quay về đăng nhập.
+
+POST /api/auth/register/:
+  - Công khai; tạo user role=STAFF, is_active=False.
+  - Validate mật khẩu bằng validate_password của Django.
+  - Ghi AuditLog REGISTER.
+  - Chờ ADMIN duyệt bằng PATCH /api/users/{id}/ với {"is_active": true}.
+
+5.2. Phân quyền ba vai trò
+  - ADMIN   : quản lý tài khoản, thực đơn, kho, báo cáo, nhật ký.
+  - MANAGER : thực đơn, kho, báo cáo, nhật ký; không quản lý tài khoản.
+  - STAFF   : mở ca, bán hàng, xem lịch sử đơn của mình; không làm nghiệp vụ quản lý.
+
+Permission classes trong server/cafe/permissions.py:
+  - IsAdmin          : request.user.role == "ADMIN".
+  - IsManagerOrAdmin : role là MANAGER hoặc ADMIN.
+  - IsStaff          : role == "STAFF".
+
+Quy tắc kiểm quyền theo endpoint:
+  - Chỉ STAFF được mở ca và tạo đơn; MANAGER/ADMIN nhận 403.
+  - Thực đơn: đọc cho mọi user đã đăng nhập; ghi cho MANAGER/ADMIN.
+  - STAFF chỉ thấy món đang bán; xem món ngừng bán nhận 404.
+  - Kho, báo cáo, nhật ký: chỉ MANAGER/ADMIN.
+  - Tài khoản: chỉ ADMIN.
+  - Backend kiểm quyền độc lập với việc desktop ẩn tab theo vai trò.
+
+
+6. DANH SÁCH API
+-----------------
+Base URL: http://127.0.0.1:8000/api/
+
+Hệ thống và xác thực:
+  GET  /health/                Công khai, kiểm tra DB bằng SELECT 1.
+  POST /auth/login/            Công khai, đăng nhập trả token.
+  GET  /auth/me/               Đã đăng nhập, hồ sơ hiện tại.
+  POST /auth/refresh/          Đã đăng nhập, cấp token mới.
+  POST /auth/register/         Công khai, đăng ký chờ duyệt.
+
+Tài khoản (ADMIN):
+  GET    /users/               Danh sách tài khoản.
+  POST   /users/               Tạo tài khoản trực tiếp.
+  GET    /users/{id}/          Chi tiết tài khoản.
+  PATCH  /users/{id}/          Sửa hồ sơ, vai trò, is_active.
+  DELETE /users/{id}/          Xoá tài khoản không phải ADMIN và chưa có ca.
+  POST   /users/{id}/reset-password/   Đặt lại mật khẩu, xoá token cũ.
+
+Thực đơn:
+  GET    /categories/          Mọi user đã đăng nhập.
+  POST   /categories/          MANAGER, ADMIN.
+  GET    /categories/{id}/     Mọi user đã đăng nhập.
+  PATCH  /categories/{id}/     MANAGER, ADMIN.
+  DELETE /categories/{id}/     MANAGER, ADMIN; lỗi 400 nếu còn món.
+  GET    /items/               Mọi user đã đăng nhập; STAFF chỉ thấy món đang bán.
+  POST   /items/               MANAGER, ADMIN.
+  GET    /items/{id}/          Mọi user đã đăng nhập; STAFF không thấy món ngừng bán.
+  PATCH  /items/{id}/          MANAGER, ADMIN.
+  DELETE /items/{id}/          MANAGER, ADMIN; xoá mềm is_active=False, trả 204.
+  PUT không được hỗ trợ với categories, items, ingredients (trả 405).
+
+  Tham số lọc /items/:
+    q, category, price_min, price_max, is_active, ordering.
+    ordering nhận id, name, -name, price, -price; mặc định id.
+    Giá trị sai kiểu trả 400 kèm tên tham số.
+
+Ca làm việc:
+  GET  /shifts/                MANAGER, ADMIN; lọc status=OPEN|CLOSED, user=<id>.
+  GET  /shifts/{id}/           MANAGER, ADMIN.
+  GET  /shifts/current/        Đã đăng nhập, ca OPEN của chính mình; có thể null.
+  POST /shifts/open/           Chỉ STAFF, body opening_cash; tối đa 1 ca OPEN/người.
+  POST /shifts/{id}/close/     Chủ ca hoặc ADMIN; body closing_cash, note.
+                               Trả 200 kèm JSON ca đã đóng (không phải 204).
+
+Đơn hàng:
+  GET  /orders/                STAFF chỉ thấy đơn của mình; MANAGER/ADMIN thấy tất cả.
+                              Sắp theo id tăng dần.
+  POST /orders/                Chỉ STAFF đang có ca OPEN.
+  GET  /orders/{id}/           Chủ đơn hoặc MANAGER/ADMIN; STAFF xem đơn người khác 404.
+  PATCH, PUT, DELETE /orders/  Không hỗ trợ, trả 405.
+
+Kho (MANAGER, ADMIN):
+  GET    /ingredients/                Danh sách nguyên liệu, gồm cả ngừng dùng.
+  POST   /ingredients/                Thêm nguyên liệu; tồn bắt đầu 0.
+  GET    /ingredients/{id}/           Chi tiết nguyên liệu.
+  PATCH  /ingredients/{id}/           Sửa tên, đơn vị, ngưỡng, trạng thái.
+  DELETE /ingredients/{id}/           Ngừng dùng, is_active=False, trả 204.
+  POST   /ingredients/{id}/adjust/    Đặt tồn mới kèm lý do, ghi StockMovement.
+  GET    /ingredients/{id}/movements/ Lịch sử điều chỉnh tồn.
+
+Báo cáo (MANAGER, ADMIN):
+  GET /reports/summary/         Tổng hợp doanh thu.
+  GET /reports/revenue-by-day/  Doanh thu theo ngày.
+  GET /reports/top-items/       Top món; limit 1..100, mặc định 10.
+  GET /reports/by-category/     Doanh thu theo loại.
+  GET /reports/export/          Tải file Excel 4 sheet.
+
+Nhật ký (MANAGER, ADMIN):
+  GET /audit-logs/              Danh sách, sắp theo id tăng dần.
+  GET /audit-logs/{id}/         Chi tiết một dòng.
+  Chỉ đọc, không có API tạo/sửa/xoá.
+
+Endpoint không tồn tại: /promotions/, /tables/, huỷ đơn, hoàn tiền, đơn nháp.
+
+
+7. CHI TIẾT CÁC LUỒNG NGHIỆP VỤ QUAN TRỌNG
+-------------------------------------------
+7.1. Mở ca
+  - POST /api/shifts/open/ body {"opening_cash": "200000"}.
+  - Chỉ STAFF; MANAGER/ADMIN nhận 403.
+  - transaction.atomic + select_for_update trên dòng User.
+  - Nếu đã có ca OPEN -> 409.
+  - Tạo Shift status=OPEN; cột sinh open_user = user.id; unique index ở DB chặn
+    hai ca OPEN cùng người kể cả khi request đồng thời.
+  - Ghi AuditLog SHIFT_OPEN.
+  - Trả 201 kèm ShiftSerializer.
+
+7.2. Đóng ca
+  - POST /api/shifts/{id}/close/ body {"closing_cash": "310000", "note": "..."}.
+  - Chỉ chủ ca hoặc ADMIN; người khác 403.
+  - Ca đã đóng -> 409; id không tồn tại/sai kiểu -> 404.
+  - transaction.atomic + select_for_update trên Shift.
+  - expected_cash = opening_cash + tổng total_amount các Order CASH của ca.
+  - Đơn BANK_TRANSFER không tính vào expected_cash.
+  - cash_difference = closing_cash - expected_cash.
+  - Lưu status=CLOSED, closed_at, closing_cash, expected_cash, cash_difference, note.
+  - Ghi AuditLog SHIFT_CLOSE; trả 200 kèm JSON ca đã đóng.
+
+7.3. Tạo đơn hàng
+  - POST /api/orders/ body gồm items, payment_method, payment_reference, request_id.
+  - Chỉ STAFF; MANAGER/ADMIN nhận 403.
+  - Serializer kiểm tra:
+      + phải có ít nhất một dòng món;
+      + menu_item tồn tại và đang bán, quantity từ 1 đến 999;
+      + tổng tiền tính từ giá hiện tại của MenuItem trên server;
+      + tổng tiền tối đa 99999999.99;
+      + CASH: received_amount = total_amount, change_amount = 0;
+      + BANK_TRANSFER: received_amount = None, change_amount = 0;
+      + payment_reference chỉ dùng cho chuyển khoản, không bắt buộc.
+  - Không có ca OPEN -> 409.
+  - Khoá dòng Shift OPEN bằng select_for_update để đóng ca và tạo đơn không chồng nhau.
+  - Số hoá đơn: INV-YYYYMMDD-000001 theo ngày Việt Nam; tìm số lớn nhất trong ngày
+    rồi tăng lên; invoice_number có unique; nếu đụng số thì IntegrityError và thử lại
+    tối đa 10 lần.
+  - Mỗi dòng tạo OrderItem lưu snapshot item_name, unit_price, quantity, note.
+  - Ghi AuditLog ORDER_CREATE.
+  - Trả 201 kèm đơn vừa tạo.
+
+7.4. request_id - idempotency chống trùng đơn
+  - request_id tuỳ chọn, tối đa 64 ký tự, lưu trên Order, có unique index,
+    cho phép NULL (MySQL cho phép nhiều NULL trong cột unique).
+  - Chuỗi rỗng được serializer đổi thành None.
+  - Nếu request_id đã tồn tại:
+      + Nếu thuộc user khác -> 409.
+      + Nếu khác nội dung (món, số lượng, ghi chú, phương thức, tổng tiền,
+        tiền nhận, tiền thừa, mã tham chiếu) -> 409.
+      + Nếu nội dung khớp hoàn toàn -> trả 200 kèm đơn cũ, không tạo mới,
+        không ghi thêm AuditLog.
+  - Nếu chưa tồn tại: tạo Order với request_id; đụng unique do request đồng thời
+    thì bắt IntegrityError và thử lại; lần sau sẽ thấy đơn cũ.
+  - Không gửi request_id: mỗi POST là một đơn mới.
+  - Desktop giữ một request_id cho một nội dung giỏ + phương thức + mã tham chiếu;
+    đổi giỏ thì sinh mã mới; mất kết nối hoặc 409 thì giữ mã để gửi lại an toàn.
+
+7.5. Quản lý tài khoản
+  - Duyệt: PATCH /users/{id}/ {"is_active": true}; ghi AuditLog USER_APPROVE.
+  - Khoá: PATCH /users/{id}/ {"is_active": false}; xoá token, ghi USER_LOCK.
+  - Đổi vai trò: ghi USER_ROLE.
+  - Reset mật khẩu: POST /users/{id}/reset-password/; validate_password;
+    xoá token cũ; ghi PASSWORD_RESET.
+  - Xoá user: DELETE /users/{id}/; chỉ khi không phải ADMIN và chưa có ca;
+    ngược lại 409; ghi USER_DELETE.
+  - Không khoá/hạ vai trò ADMIN đang hoạt động cuối cùng:
+    serializer chặn + UserViewSet.update() khoá các dòng ADMIN trong transaction.
+  - Đổi mật khẩu hoặc khoá tài khoản -> token cũ bị xoá.
+
+7.6. Kho nguyên liệu
+  - GET /ingredients/ trả cả nguyên liệu ngừng dùng; mỗi dòng có low_stock
+    = current_stock < min_stock.
+  - current_stock chỉ đọc qua API; muốn đổi dùng adjust.
+  - POST /ingredients/{id}/adjust/ nhận new_stock (số không âm) và reason (bắt buộc).
+  - transaction.atomic + select_for_update trên Ingredient.
+  - delta = new_stock - current_stock cũ.
+  - Cập nhật current_stock và tạo StockMovement(delta, reason, created_by).
+  - Bán hàng không thay đổi bảng Ingredient/StockMovement.
+  - Check constraint ở DB: current_stock >= 0.
+
+7.7. Báo cáo và Excel
+  - date_from, date_to dạng YYYY-MM-DD, theo ngày Việt Nam; bỏ trống là không giới hạn.
+  - Sai định dạng, date_from > date_to, date_to = 9999-12-31 -> 400.
+  - get_date_range đổi nửa đêm giờ Việt Nam sang UTC; khoảng lọc là [start, end).
+  - Không phụ thuộc bảng múi giờ MySQL hay CONVERT_TZ.
+  - get_orders prefetch items và menu_item__category; gom số liệu bằng Python.
+  - summary_data, daily_data, top_items_data, by_category_data dùng chung cho
+    API JSON và build_workbook() Excel.
+  - Excel gồm 4 sheet: Tổng hợp, Doanh thu theo ngày, Top món, Theo loại.
+  - Tên món/loại trong Excel được ép data_type="s" để tránh bị hiểu là công thức.
+  - top-items: sắp giảm dần theo số lượng, doanh thu, tên; limit 1..100, mặc định 10.
+  - by-category: sắp giảm dần theo doanh thu rồi tên.
+  - Tên món/loại trong báo cáo dùng tên hiện tại; hoá đơn dùng snapshot.
+
+7.8. Nhật ký thao tác
+  - log_action(actor, action, object_type, object_id, description) ghi AuditLog.
+  - Action: LOGIN, REGISTER, USER_APPROVE, USER_LOCK, USER_ROLE,
+    PASSWORD_RESET, USER_DELETE, SHIFT_OPEN, SHIFT_CLOSE, ORDER_CREATE.
+  - Không bao giờ ghi mật khẩu, token hay hash vào description.
+  - Gửi lại request_id trả đơn cũ trước khi gọi log_action nên không ghi trùng ORDER_CREATE.
+  - Chỉ MANAGER/ADMIN đọc được; không có API sửa/xoá.
+
+
+8. MÃ TRẠNG THÁI HTTP ĐANG DÙNG
+--------------------------------
+  200  Thành công; đóng ca; gửi lại request_id khớp đơn cũ.
+  201  Tạo mới thành công (đăng ký, mở ca, tạo đơn, tạo user/món/loại/kho).
+  204  Xoá thành công hoặc xoá mềm thành công.
+  400  Dữ liệu sai, ngày sai, tham số lọc sai, mật khẩu yếu, xoá loại còn món.
+  401  Thiếu token, token sai, mật khẩu sai hoặc tài khoản không tồn tại.
+  403  Không đủ quyền, tài khoản chưa duyệt hoặc bị khoá.
+  404  Không tìm thấy đối tượng hoặc STAFF xem món ngừng bán.
+  405  Method không được phép (PUT trên loại/món/nguyên liệu, PATCH/DELETE đơn).
+  409  Xung đột trạng thái: mở ca lần hai, đóng ca đã đóng, tạo đơn chưa mở ca,
+       trùng request_id khác nội dung/người khác, xoá user đã có ca.
+  429  Đăng nhập sai quá nhiều lần.
+  500  Lỗi máy chủ không mong đợi.
+  503  Health check không kết nối được database.
+
+Lưu ý tài liệu: docs/API_CONTRACT.md mục bảng mã trạng thái đang ghi 204 cho
+"Xoá hoặc đóng thành công"; thực tế đóng ca trả 200 kèm JSON ca đã đóng.
+
+
+9. DỮ LIỆU MẪU VÀ LỆNH QUẢN LÝ
+--------------------------------
+Chạy trong thư mục server/, dùng .venv ở thư mục gốc:
+
+  python manage.py migrate
+  python manage.py seed_data
+  python manage.py seed_demo
+  python manage.py seed_demo --reset
+  python manage.py runserver 127.0.0.1:8000
+
+seed_data:
+  - Idempotent: chỉ tạo khi bảng chưa có dữ liệu.
+  - Tạo 4 tài khoản admin, manager, staff, nhanvienmoi (mật khẩu CafeTLU@2026).
+  - Tạo 4 loại, 8 món, 9 nguyên liệu nếu các bảng tương ứng đang trống.
+  - Không ghi đè mật khẩu, giá, tồn kho người dùng đã sửa.
+  - Cảnh báo nếu tài khoản mẫu bị lệch role/is_active.
+
+seed_demo:
+  - Sinh dữ liệu 14 ngày gần nhất (từ hôm nay - 14 đến hôm qua).
+  - Dùng random.Random(20261224) nên cùng ngày chạy cho cùng chuỗi dữ liệu.
+  - Tạo thêm user, 5 loại, 23 món, 18 nguyên liệu, 28 ca, khoảng 402 đơn,
+    điều chỉnh kho và nhật ký; request_id bắt đầu bằng demo-.
+  - Các bản ghi demo có nhãn [demo] trong audit log; chạy lại không nhân đôi;
+    --reset xoá dữ liệu demo đã sinh rồi tạo lại.
+
+
+10. KIỂM THỬ VÀ CHẠY BACKEND
+----------------------------
+Chạy backend thật (cần MySQL và .env):
+  cd server
+  ../.venv/bin/python manage.py migrate
+  ../.venv/bin/python manage.py seed_data
+  ../.venv/bin/python manage.py runserver 127.0.0.1:8000
+
+Kiểm tra nhanh:
+  curl http://127.0.0.1:8000/api/health/
+  -> {"status":"ok","database":"ok"}
+
+Chạy test backend:
+  cd server
+  ../.venv/bin/python manage.py test cafe --noinput
+  ../.venv/bin/python manage.py test cafe.tests.test_orders --noinput
+  ../.venv/bin/python manage.py test cafe.tests.test_orders.OrderCreateTests --noinput
+
+Quy tắc test:
+  - Dùng database MySQL test_cafe_tlu; lệnh test tự xoá và tạo lại DB này.
+  - Không chạy test khi đang demo bằng chính test_cafe_tlu.
+  - Khi sys.argv[1] == "test", settings dùng MD5PasswordHasher cho nhanh.
+  - Bộ test hiện có 174 test backend; desktop có 170 test riêng.
+  - Ngoài test tự động còn checklist thủ công docs/TEST_CHECKLIST.md.
+
+
+11. ĐÓNG GÓI VÀ TRIỂN KHAI
+---------------------------
+server/server_entry.py:
+  - Thêm thư mục server/ vào sys.path, đặt DJANGO_SETTINGS_MODULE=config.settings.
+  - Chạy django.setup() và migrate tự động khi khởi động.
+  - Nếu lỗi khởi động: in thông báo tiếng Việt, chờ Enter khi là bản đóng gói,
+    thoát với mã lỗi.
+  - Chạy Waitress serve(application, host, port, threads=4).
+  - Host/port lấy từ CAFETLU_HOST (mặc định 127.0.0.1) và CAFETLU_PORT (8000).
+
+packaging/start_cafetlu.cmd:
+  - Kiểm tra có .env ở CAFETLU_ENV_FILE, thư mục hiện tại hoặc
+    %APPDATA%\CafeTLU\.env; thiếu thì báo lỗi.
+  - Mở CafeTLU-Server.exe thu nhỏ.
+  - Thử GET /api/health/ tối đa 30 lần (khoảng 30 giây); xong mới mở CafeTLU.exe.
+  - MySQL không đi kèm bộ cài; máy cài cần MySQL 8 và database cafe_tlu.
+
+Các file đóng gói:
+  - desktop/cafe_tlu.spec      PyInstaller cho app desktop.
+  - packaging/cafe_server.spec PyInstaller cho backend (CafeTLU-Server.exe).
+  - packaging/installer.iss    Inno Setup tạo bộ cài Windows.
+  - packaging/build_windows.ps1 Chạy PyInstaller và Inno Setup.
+  - Đã build và chạy thử trên Windows theo tài liệu dự án; chưa kiểm lại trong
+    môi trường macOS.
+
+
+12. GIỚI HẠN HIỆN TẠI CỦA BACKEND
+----------------------------------
+  - Các danh sách đơn, nhật ký, tài khoản, ca chưa phân trang.
+  - Gọi API từ desktop đang đồng bộ trên luồng giao diện, có thể khựng khi chậm.
+  - Chưa có huỷ đơn, hoàn tiền, khuyến mãi, quản lý bàn, công thức món,
+    tự trừ kho khi bán.
+  - Bộ đếm đăng nhập sai dùng cache tiến trình, chỉ chính xác khi một tiến trình.
+  - Chưa có giao diện xem lịch sử ca cho quản lý (API đã có GET /shifts/).
+  - Chạy cục bộ 127.0.0.1 bằng HTTP nội bộ, chưa có HTTPS/triển khai đa máy.
+  - desktop có nút Đóng ca sau lần bổ sung gần nhất; nếu tài liệu cũ nói chưa có
+    thì đó là tài liệu cũ.

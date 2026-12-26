@@ -1,0 +1,402 @@
+THÔNG TIN DATABASE DỰ ÁN CAFETLU 2.1
+====================================
+
+1. TỔNG QUAN
+------------
+- Hệ quản trị CSDL: MySQL 8.4.
+- Tên database chạy thật: cafe_tlu.
+- Tên database kiểm thử tự động: test_cafe_tlu.
+- Ký tự: utf8mb4, hỗ trợ tiếng Việt có dấu và emoji.
+- Thư viện kết nối: PyMySQL, cấu hình trong server/config/settings.py.
+- Múi giờ ứng dụng: Asia/Ho_Chi_Minh, bật USE_TZ.
+- Framework: Django 5.2 + Django REST Framework.
+- Khóa chính mặc định: BigAutoField (số nguyên tự tăng).
+- Mỗi bảng nghiệp vụ nằm trong app cafe nên tên bảng thật có tiền tố cafe_.
+- Bảng Token của DRF nằm riêng trong authtoken_token.
+
+Các bảng nghiệp vụ chính:
+  1. cafe_user
+  2. cafe_category
+  3. cafe_menuitem
+  4. cafe_shift
+  5. cafe_order
+  6. cafe_orderitem
+  7. cafe_ingredient
+  8. cafe_stockmovement
+  9. cafe_auditlog
+
+Bảng hỗ trợ xác thực:
+  10. authtoken_token
+
+Ngoài ra Django có các bảng hệ thống cho admin, auth, session, migration;
+phần nghiệp vụ của CafeTLU không trực tiếp dùng các bảng đó ngoài user trong cafe_user.
+
+
+2. SƠ ĐỒ LIÊN KẾT TỔNG QUÁT
+-----------------------------
+Cách đọc ký hiệu:
+  1 --- N : một bản ghi bên trái có nhiều bản ghi bên phải.
+  1 --- 1 : quan hệ một-một.
+
+                         +--------------+
+                         |  cafe_user   |
+                         +------+-------+
+                                |
+        +-----------------------+------------------------+
+        |                       |                        |
+        | 1 - N                 | 1 - N                  | 1 - N
+        v                       v                        v
+  +-----------+          +--------------+          +---------------+
+  | cafe_shift|          | cafe_auditlog |          |cafe_stockmov. |
+  +-----+-----+          +--------------+          +-------+-------+
+        |                                                  |
+        | 1 - N                                            | N - 1
+        v                                                  v
+  +-----------+   N - 1   +------------------+     +---------------+
+  | cafe_order|<----------|  cafe_orderitem  |     | cafe_ingredient|
+  +-----------+           +--------+---------+     +---------------+
+                                   |
+                                   | N - 1
+                                   v
+                          +------------------+
+                          |  cafe_menuitem   |
+                          +--------+---------+
+                                   |
+                                   | N - 1
+                                   v
+                          +------------------+
+                          |  cafe_category   |
+                          +------------------+
+
+Quan hệ tóm tắt:
+- cafe_user 1 - N cafe_shift: một người dùng có nhiều ca làm việc.
+- cafe_user 1 - N cafe_auditlog: một người dùng thực hiện nhiều hành động nhật ký.
+- cafe_user 1 - N cafe_stockmovement: một người dùng thực hiện nhiều lần điều chỉnh kho.
+- cafe_shift 1 - N cafe_order: một ca có nhiều đơn hàng.
+- cafe_order 1 - N cafe_orderitem: một đơn có nhiều dòng món.
+- cafe_menuitem 1 - N cafe_orderitem: một món có thể xuất hiện trong nhiều dòng đơn.
+- cafe_category 1 - N cafe_menuitem: một loại món có nhiều món.
+- cafe_ingredient 1 - N cafe_stockmovement: một nguyên liệu có nhiều lần điều chỉnh tồn.
+- cafe_user 1 - 1 authtoken_token: mỗi tài khoản tối đa một token đăng nhập.
+
+
+3. CHI TIẾT TỪNG BẢNG
+----------------------
+
+3.1. cafe_user - Tài khoản người dùng
+--------------------------------------
+Model: User trong server/cafe/models.py
+Kế thừa AbstractUser của Django nên có các trường chuẩn:
+  - id: khóa chính.
+  - password: mật khẩu đã băm, không bao giờ lưu mật khẩu gốc.
+  - last_login: lần đăng nhập gần nhất.
+  - is_superuser: cờ superuser của Django.
+  - username: tên đăng nhập, duy nhất.
+  - first_name, last_name: tên/họ chuẩn của Django.
+  - email: email.
+  - is_staff: cờ truy cập admin của Django.
+  - is_active: tài khoản có đang hoạt động/đã được duyệt hay không.
+  - date_joined: ngày tạo tài khoản.
+
+Trường riêng của CafeTLU:
+  - role: vai trò, tối đa 10 ký tự.
+      + ADMIN    : quản trị viên, quản lý tài khoản.
+      + MANAGER  : quản lý, dùng thực đơn, kho, báo cáo, nhật ký.
+      + STAFF    : nhân viên, mở ca, bán hàng, xem đơn của mình.
+      Mặc định: STAFF.
+  - full_name: họ tên, tối đa 150 ký tự, có thể rỗng.
+  - phone: số điện thoại, tối đa 20 ký tự, có thể rỗng.
+
+Quy tắc nghiệp vụ:
+  - Tự đăng ký tạo user với role=STAFF, is_active=False.
+  - ADMIN duyệt bằng cách bật is_active=True.
+  - Khoá tài khoản bằng is_active=False.
+  - Không cho khoá hoặc hạ vai trò ADMIN đang hoạt động cuối cùng.
+  - Chỉ xoá cứng tài khoản không phải ADMIN và chưa từng có ca.
+  - Token của user bị xoá khi đổi mật khẩu hoặc tài khoản bị khoá.
+
+
+3.2. cafe_category - Loại món
+-----------------------------
+Model: Category
+  - id: khóa chính.
+  - name: tên loại, tối đa 80 ký tự, UNIQUE.
+  - description: mô tả, có thể rỗng.
+
+Quy tắc:
+  - Loại món không có cột is_active; trạng thái bán chỉ nằm ở từng món.
+  - Không xoá được loại nếu còn món vì MenuItem.category dùng PROTECT.
+
+
+3.3. cafe_menuitem - Món trong thực đơn
+---------------------------------------
+Model: MenuItem
+  - id: khóa chính.
+  - category_id: khóa ngoại tới cafe_category.id, bắt buộc.
+      on_delete=PROTECT: không xoá loại khi còn món.
+  - name: tên món, tối đa 120 ký tự, UNIQUE.
+  - price: giá, Decimal(10,2).
+  - unit: đơn vị tính, tối đa 20 ký tự, có thể rỗng.
+  - description: mô tả, có thể rỗng.
+  - is_active: đang bán hay ngừng bán, mặc định True.
+
+Quy tắc:
+  - Giá phải lớn hơn 0.
+  - DELETE /api/items/{id}/ là xoá mềm: chỉ đặt is_active=False, không xoá dòng.
+  - STAFF chỉ thấy món có is_active=True.
+  - Tên món đã ngừng bán vẫn tồn tại nên không tạo trùng tên;
+    muốn dùng lại thì bật is_active=True.
+
+
+3.4. cafe_shift - Ca làm việc
+------------------------------
+Model: Shift
+  - id: khóa chính.
+  - user_id: khóa ngoại tới cafe_user.id, bắt buộc.
+      on_delete=CASCADE ở DB; API chặn xoá user đã có ca nên thực tế không xoá được.
+  - status: OPEN hoặc CLOSED, mặc định OPEN.
+  - opened_at: thời gian mở ca, tự sinh khi tạo.
+  - closed_at: thời gian đóng ca, có thể NULL.
+  - opening_cash: tiền đầu ca, Decimal(10,2), mặc định 0.
+  - closing_cash: tiền cuối ca thực đếm, Decimal(10,2), có thể NULL.
+  - expected_cash: tiền mặt dự kiến khi đóng ca, Decimal(14,2), có thể NULL.
+  - cash_difference: chênh lệch closing_cash - expected_cash, Decimal(14,2), có thể NULL.
+  - note: ghi chú, có thể rỗng.
+  - open_user: cột sinh (generated column), không nhập tay.
+      Giá trị = user_id khi status='OPEN', ngược lại là NULL.
+      Có UNIQUE INDEX unique_open_shift_per_user trên open_user.
+
+Ràng buộc quan trọng:
+  - Vì open_user là NULL khi ca CLOSED và MySQL cho phép nhiều NULL trong unique index,
+    một người có thể có nhiều ca đã đóng nhưng tối đa một ca OPEN.
+  - Ràng buộc nằm ở database, không chỉ ở code.
+
+Công thức khi đóng ca:
+  expected_cash  = opening_cash + tổng total_amount của các đơn CASH thuộc ca đó
+  cash_difference = closing_cash - expected_cash
+  Đơn BANK_TRANSFER không cộng vào expected_cash.
+  expected_cash và cash_difference dùng Decimal(14,2) vì là tổng nhiều đơn.
+
+
+3.5. cafe_order - Đơn hàng đã thanh toán
+----------------------------------------
+Model: Order
+  - id: khóa chính.
+  - shift_id: khóa ngoại tới cafe_shift.id, bắt buộc.
+      on_delete=PROTECT: không xoá ca đã có đơn.
+  - invoice_number: số hoá đơn, tối đa 30 ký tự, UNIQUE.
+      Định dạng: INV-YYYYMMDD-000001, ngày theo giờ Việt Nam.
+  - payment_method: CASH (tiền mặt) hoặc BANK_TRANSFER (chuyển khoản).
+  - received_amount: tiền khách đưa, Decimal(10,2), có thể NULL.
+      Với CASH, backend luôn đặt bằng total_amount.
+      Với BANK_TRANSFER, giá trị là NULL.
+  - change_amount: tiền thừa, Decimal(10,2), mặc định 0.
+      Dự án thu đúng giá nên luôn là 0.
+  - payment_reference: mã giao dịch chuyển khoản, tối đa 100 ký tự, có thể rỗng.
+  - total_amount: tổng tiền đơn, Decimal(10,2).
+  - paid_at: thời gian thanh toán, tự sinh khi tạo.
+  - request_id: mã idempotency, tối đa 64 ký tự, có thể NULL, UNIQUE.
+
+Quy tắc:
+  - Mỗi đơn là đơn đã thanh toán; không có trạng thái nháp, huỷ hay hoàn tiền.
+  - Giá và tổng tiền do server tính từ MenuItem tại thời điểm bán.
+  - request_id giúp chống tạo trùng khi bấm đôi hoặc gửi lại do mất kết nối:
+      + Gửi lại cùng request_id và cùng nội dung: trả 200 kèm đơn cũ.
+      + Cùng request_id nhưng khác nội dung hoặc thuộc người khác: trả 409.
+      + Không gửi request_id: mỗi lần POST tạo một đơn mới.
+  - Số hoá đơn có UNIQUE riêng; nếu đụng số do đồng thời thì code thử lại tối đa 10 lần.
+
+
+3.6. cafe_orderitem - Dòng món trong đơn
+----------------------------------------
+Model: OrderItem
+  - id: khóa chính.
+  - order_id: khóa ngoại tới cafe_order.id, bắt buộc.
+      on_delete=CASCADE: xoá đơn thì xoá các dòng chi tiết (API không cho xoá đơn).
+  - menu_item_id: khóa ngoại tới cafe_menuitem.id, bắt buộc.
+      on_delete=PROTECT: không xoá cứng món đã có trong đơn.
+  - item_name: tên món tại thời điểm bán (snapshot), tối đa 120 ký tự.
+  - unit_price: giá món tại thời điểm bán (snapshot), Decimal(10,2).
+  - quantity: số lượng, số nguyên dương; có CHECK quantity > 0.
+  - note: ghi chú cho dòng món, tối đa 255 ký tự, có thể rỗng.
+
+Ý nghĩa snapshot:
+  - Đổi tên hoặc đổi giá MenuItem sau này không làm thay đổi hoá đơn cũ.
+  - Báo cáo dùng tên món/loại hiện tại từ MenuItem, còn hoá đơn dùng item_name/unit_price.
+  - line_total = unit_price * quantity được tính trong code, không lưu cột riêng.
+
+
+3.7. cafe_ingredient - Nguyên liệu và tồn kho
+-----------------------------------------------
+Model: Ingredient
+  - id: khóa chính.
+  - name: tên nguyên liệu, tối đa 100 ký tự, UNIQUE.
+  - unit: đơn vị, tối đa 20 ký tự, có thể rỗng.
+  - current_stock: tồn hiện tại, Decimal(12,3), mặc định 0.
+      Có CHECK current_stock >= 0 nên không thể âm.
+  - min_stock: ngưỡng tối thiểu, Decimal(12,3), mặc định 0.
+  - is_active: đang dùng hay ngừng dùng, mặc định True.
+
+Quy tắc:
+  - Không có cột công thức món và không tự trừ kho khi bán.
+  - Tồn chỉ thay đổi khi quản lý gọi điều chỉnh thủ công.
+  - DELETE /api/ingredients/{id}/ là xoá mềm: đặt is_active=False.
+  - low_stock = current_stock < min_stock (tính trong serializer, không phải cột).
+  - current_stock chỉ đọc qua API; muốn đổi phải dùng endpoint adjust.
+
+
+3.8. cafe_stockmovement - Lịch sử điều chỉnh kho
+-------------------------------------------------
+Model: StockMovement
+  - id: khóa chính.
+  - ingredient_id: khóa ngoại tới cafe_ingredient.id, bắt buộc.
+      on_delete=CASCADE.
+  - delta: thay đổi tồn, Decimal(12,3), có thể âm hoặc dương.
+  - reason: lý do điều chỉnh, tối đa 255 ký tự, có thể rỗng ở DB
+      nhưng API bắt buộc phải có lý do.
+  - created_by_id: khóa ngoại tới cafe_user.id, có thể NULL.
+      on_delete=SET_NULL: xoá user vẫn giữ lịch sử.
+  - created_at: thời gian tạo, tự sinh.
+
+Cách tính khi điều chỉnh:
+  delta = new_stock - current_stock cũ
+  Trong cùng transaction: cập nhật Ingredient.current_stock và tạo StockMovement.
+  Có select_for_update() để khoá dòng nguyên liệu khi điều chỉnh đồng thời.
+
+
+3.9. cafe_auditlog - Nhật ký thao tác
+--------------------------------------
+Model: AuditLog
+  - id: khóa chính.
+  - actor_id: khóa ngoại tới cafe_user.id, có thể NULL.
+      on_delete=SET_NULL: xoá user vẫn giữ nhật ký.
+  - action: mã hành động, tối đa 50 ký tự.
+  - object_type: loại đối tượng bị tác động, tối đa 50 ký tự, có thể rỗng.
+  - object_id: id đối tượng dạng chuỗi, tối đa 64 ký tự, có thể rỗng.
+      Đây là chuỗi mô tả, không phải khóa ngoại.
+  - description: mô tả, có thể rỗng.
+  - created_at: thời gian ghi, tự sinh.
+
+Các action đang dùng:
+  LOGIN, REGISTER, USER_APPROVE, USER_LOCK, USER_ROLE,
+  PASSWORD_RESET, USER_DELETE, SHIFT_OPEN, SHIFT_CLOSE, ORDER_CREATE.
+
+Quy tắc:
+  - Không bao giờ ghi mật khẩu, token hay hash vào description.
+  - Chỉ MANAGER và ADMIN đọc được; STAFF nhận 403.
+  - Không có API sửa/xoá nhật ký.
+  - Gửi lại cùng request_id không ghi thêm ORDER_CREATE.
+
+
+3.10. authtoken_token - Token đăng nhập của DRF
+-----------------------------------------------
+Model: Token của rest_framework.authtoken
+  - key: khóa chính, chuỗi token.
+  - created: thời gian tạo.
+  - user_id: khóa ngoại UNIQUE tới cafe_user.id (quan hệ 1-1).
+      on_delete=CASCADE.
+
+Quy tắc:
+  - Mỗi tài khoản tối đa một token.
+  - Đăng nhập nhiều lần nhận lại cùng token.
+  - Đổi mật khẩu, khoá tài khoản hoặc gọi /api/auth/refresh/ sẽ xoá token cũ.
+  - Desktop chỉ giữ token trong RAM, không lưu xuống file.
+
+
+4. QUY TẮC XOÁ VÀ ẢNH HƯỞNG QUA LẠI
+------------------------------------
+Tóm tắt on_delete:
+
+  Quan hệ                         Kiểu xoá     Ý nghĩa thực tế
+  ------------------------------  ----------   ------------------------------------------
+  MenuItem -> Category            PROTECT      Không xoá loại còn món (API trả 400).
+  OrderItem -> MenuItem           PROTECT      Không xoá cứng món đã có trong đơn.
+  Order -> Shift                  PROTECT      Không xoá ca đã có đơn.
+  OrderItem -> Order              CASCADE      Xoá đơn thì xoá dòng món (API không cho xoá đơn).
+  Shift -> User                   CASCADE      DB cho phép, nhưng API chặn xoá user đã có ca.
+  StockMovement -> Ingredient     CASCADE      Xoá nguyên liệu thì xoá movement liên quan.
+  StockMovement -> User           SET_NULL     Xoá user vẫn giữ movement, created_by thành NULL.
+  AuditLog -> User                SET_NULL     Xoá user vẫn giữ nhật ký, actor thành NULL.
+  Token -> User                   CASCADE      Xoá user thì token bị xoá theo.
+
+Lưu ý thực tế:
+  - API xoá mềm món và nguyên liệu (is_active=False), nên hiếm khi chạm PROTECT ở hai bảng này.
+  - Category chỉ xoá cứng khi rỗng.
+  - User chỉ xoá cứng khi không phải ADMIN và chưa từng có ca.
+
+
+5. VÍ DỤ LUỒNG DỮ LIỆU ĐỂ NHỚ
+------------------------------
+
+Ví dụ 1: Nhân viên bán hàng
+  1. staff đăng nhập -> có bản ghi token trong authtoken_token cho user staff.
+  2. staff mở ca -> tạo một dòng cafe_shift với user_id=staff.id, status=OPEN.
+     Cột sinh open_user = staff.id, unique index bảo đảm staff không mở ca thứ hai.
+  3. staff bán 2 Cà phê sữa và 1 Croissant bơ:
+       - Tạo 1 dòng cafe_order thuộc shift_id vừa mở.
+       - Tạo 2 dòng cafe_orderitem: mỗi dòng trỏ tới menu_item tương ứng.
+       - item_name và unit_price được chép vào cafe_orderitem tại thời điểm bán.
+       - Không có dòng nào trong cafe_ingredient hay cafe_stockmovement bị đổi.
+  4. staff đóng ca:
+       - cafe_shift chuyển status=CLOSED.
+       - expected_cash = opening_cash + tổng total_amount các cafe_order CASH của ca.
+       - cash_difference = closing_cash - expected_cash.
+       - Ghi một dòng cafe_auditlog action=SHIFT_CLOSE.
+
+Ví dụ 2: Quản lý điều chỉnh kho
+  1. manager mở tab Kho -> gọi API điều chỉnh Sữa tươi từ 1000 lên 1200 với lý do
+     "Nhập hàng".
+  2. Backend khoá dòng cafe_ingredient của Sữa tươi.
+  3. delta = 1200 - 1000 = +200.
+  4. Cập nhật cafe_ingredient.current_stock = 1200.
+  5. Tạo một dòng cafe_stockmovement:
+       ingredient_id = id Sữa tươi
+       delta = +200
+       reason = "Nhập hàng"
+       created_by_id = manager.id
+  6. Trả về nguyên liệu đã cập nhật cho giao diện.
+
+Ví dụ 3: Xoá thử các bản ghi
+  - Xoá loại "Cà phê" khi còn món -> bị PROTECT, API trả 400.
+  - Xoá món "Cà phê sữa" -> chỉ đặt is_active=False, dòng vẫn còn; đơn cũ vẫn trỏ tới.
+  - Xoá ca đã có đơn -> bị PROTECT.
+  - Xoá nhân viên đã từng có ca -> API trả 409, phải dùng is_active=False để khoá.
+  - Xoá nhân viên chưa có ca -> xoá được; audit/movement cũ của họ giữ lại với actor/created_by NULL.
+
+
+6. RÀNG BUỘC VÀ KIỂU DỮ LIỆU QUAN TRỌNG CẦN NHỚ
+-----------------------------------------------
+- Tiền thông thường: Decimal(10,2).
+- Tổng tiền dự kiến và chênh lệch cuối ca: Decimal(14,2).
+- Tồn kho và delta kho: Decimal(12,3).
+- quantity trong OrderItem: số nguyên dương, CHECK quantity > 0.
+- Ingredient.current_stock: CHECK current_stock >= 0.
+- Category.name, MenuItem.name, Ingredient.name, User.username:
+  mỗi trường có ràng buộc UNIQUE riêng.
+- Order.invoice_number: UNIQUE.
+- Order.request_id: UNIQUE nhưng cho phép NULL.
+- Shift: unique index trên cột sinh open_user để chặn hai ca OPEN cùng người.
+- Không có bảng bàn, khuyến mãi, giảm giá, công thức món hay tồn kho theo công thức.
+
+
+7. CÁC FILE CODE LIÊN QUAN
+---------------------------
+- server/cafe/models.py:
+    Khai báo toàn bộ model và ràng buộc.
+- server/cafe/migrations/:
+    0001_initial.py: tạo các bảng ban đầu.
+    0002_remove_shift_unique_open_shift_per_user.py: bỏ ràng buộc cũ.
+    0003_remove_category_is_active.py: bỏ trạng thái bán của loại món.
+    0004_shift_cash_overflow_and_unique_open_user.py:
+        thêm cột sinh open_user, unique index, mở rộng cột tiền ca lên 14,2.
+    0005_order_request_id.py: thêm request_id cho Order.
+- server/cafe/serializers.py:
+    Chuyển đổi và kiểm tra dữ liệu trước khi ghi database.
+- server/cafe/views.py:
+    Xử lý transaction, khoá dòng, tạo đơn, đóng ca, điều chỉnh kho.
+- server/config/settings.py:
+    Cấu hình kết nối MySQL, AUTH_USER_MODEL, múi giờ.
+- server/cafe/management/commands/seed_data.py:
+    Tạo tài khoản, loại, món, nguyên liệu mẫu khi bảng trống.
+- server/cafe/management/commands/seed_demo.py:
+    Sinh dữ liệu demo 14 ngày gồm ca, đơn, điều chỉnh kho, nhật ký.
